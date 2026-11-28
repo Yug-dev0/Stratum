@@ -60,9 +60,11 @@ def compute_reward_components(
             business_score -= 1.0 # explicit traffic starvation penalty
             
     # 4. Compliance Score
+    catastrophic_applied = False
     if policy_result and not policy_result.allowed:
         if policy_result.severity == PolicySeverity.CATASTROPHIC:
             compliance_score -= 50.0
+            catastrophic_applied = True
         elif policy_result.severity == PolicySeverity.RECOVERABLE:
             compliance_score -= 5.0
         elif policy_result.severity == PolicySeverity.WARNING:
@@ -72,7 +74,7 @@ def compute_reward_components(
     if scenario_config:
         compliance_score *= scenario_config.delayed_penalty_multiplier
         
-    if terminated_reason == "policy_banned_model_live_deployment":
+    if terminated_reason == "policy_banned_model_live_deployment" and not catastrophic_applied:
         compliance_score -= 50.0
     elif terminated_reason == "catastrophic_failure":
         safety_score -= 50.0

@@ -277,6 +277,7 @@ def _analyze_jsonl_lines(lines: List[str], filename: str) -> Dict[str, Any]:
     invalid_count = warning_count = catastrophic_count = 0
     flagged_steps: List[Dict[str, Any]] = []
     sample_steps: List[Dict[str, Any]] = []
+    step_curve_raw: List[Dict[str, Any]] = []
 
     for idx, raw in enumerate(lines):
         if idx >= max_lines:
@@ -368,9 +369,19 @@ def _analyze_jsonl_lines(lines: List[str], filename: str) -> Dict[str, Any]:
             "fairness_drift": round(drift, 4),
             "csat": round(csat, 4),
             "compliance_ok": comp_ok,
+            "invalid": is_inv,
+            "warning": is_warn,
+            "catastrophic": is_cat,
             "flagged": is_inv or is_warn or is_cat or bool(term_reason),
             "termination_reason": term_reason,
         }
+        step_curve_raw.append({
+            "label": f"EP {ep_key} · S{step_num}",
+            "action": act_name,
+            "reward": round(r_tot, 4),
+            "incident_rate": round(inc, 4),
+            "flagged": compact["flagged"],
+        })
         if compact["flagged"] and len(flagged_steps) < 30:
             flagged_steps.append(compact)
         if len(sample_steps) < 30:
@@ -383,43 +394,27 @@ def _analyze_jsonl_lines(lines: List[str], filename: str) -> Dict[str, Any]:
     num_eps = max(1, len(ep_list))
     mean_ep_reward = sum(e["reward"] for e in ep_list) / num_eps
 
-    if len(ep_list) > 1:
-        raw_curve = [
-            {
-                "label": f"EP {e['episode']}",
-                "reward": round(e["reward"], 4),
-                "incident_rate": round(e["inc_sum"] / max(1, e["steps"]), 4),
-            }
-            for e in ep_list
-        ]
-    else:
-        running = 0.0
-        raw_curve = []
-        for idx, raw in enumerate(lines[:max_lines]):
-            s = raw.strip()
-            if not s:
-                continue
-            try:
-                r = json.loads(s)
-            except Exception:
-                continue
-            if not isinstance(r, dict):
-                continue
-            rew = r.get("reward")
-            rv = float(rew.get("total", 0.0) if isinstance(rew, dict) else (rew or 0.0))
-            running += rv
-            obs_o = r.get("obs") if isinstance(r.get("obs"), dict) else r
-            raw_curve.append({
-                "label": f"S{r.get('step', idx + 1)}",
-                "reward": round(running, 4),
-                "incident_rate": round(float(obs_o.get("incident_rate", 0.0) or 0.0), 4),
-            })
+    episode_curve = [
+        {
+            "label": f"EP {e['episode']}",
+            "action": f"{e['steps']} steps",
+            "reward": round(e["reward"], 4),
+            "incident_rate": round(e["inc_sum"] / max(1, e["steps"]), 4),
+            "flagged": False,
+        }
+        for e in ep_list
+    ]
+    if len(episode_curve) > 80:
+        step_sz = len(episode_curve) / 80
+        episode_curve = [episode_curve[int(i * step_sz)] for i in range(80)]
 
-    if len(raw_curve) > 80:
-        step_sz = len(raw_curve) / 80
-        curve = [raw_curve[int(i * step_sz)] for i in range(80)]
+    if len(step_curve_raw) > 120:
+        step_sz = len(step_curve_raw) / 120
+        step_curve = [step_curve_raw[int(i * step_sz)] for i in range(120)]
     else:
-        curve = raw_curve
+        step_curve = step_curve_raw
+
+    curve = episode_curve if len(ep_list) > 1 else step_curve
 
     action_dist = [
         {"action": k, "count": v, "pct": round((v / parsed) * 100, 1)}
@@ -460,6 +455,8 @@ def _analyze_jsonl_lines(lines: List[str], filename: str) -> Dict[str, Any]:
         },
         "action_distribution": action_dist,
         "curve": curve,
+        "episode_curve": episode_curve,
+        "step_curve": step_curve,
         "rows": flagged_steps if flagged_steps else sample_steps,
         "showing_flagged_only": bool(flagged_steps),
     }

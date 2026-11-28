@@ -400,16 +400,38 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                <!-- Episode / Trajectory Curve -->
+                <!-- Episode / Trajectory Curve with Per-Step / Per-Episode Toggle & Hover Scrub -->
                 <div class="lg:col-span-2 bg-[#070708] border border-white/[0.06] rounded-lg p-4">
-                    <div class="flex justify-between items-center mb-3 font-mono-data text-[10px]">
-                        <span class="text-secondary uppercase tracking-wider">REWARD_TRAJECTORY_PROFILE</span>
-                        <span id="an-filename" class="text-custom-text-muted">file.jsonl</span>
+                    <div class="flex flex-wrap justify-between items-center mb-3 gap-2 font-mono-data text-[10px]">
+                        <div class="flex items-center gap-3">
+                            <span class="text-secondary uppercase tracking-wider">REWARD_TRAJECTORY_PROFILE</span>
+                            <span id="an-filename" class="text-custom-text-muted">file.jsonl</span>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button data-an-mode="step" class="an-mode-btn px-2.5 py-0.5 rounded border border-primary/50 bg-primary/15 text-primary uppercase">Per-Step</button>
+                            <button data-an-mode="episode" class="an-mode-btn px-2.5 py-0.5 rounded border border-white/10 text-custom-text-muted hover:text-white uppercase">Per-Episode</button>
+                        </div>
                     </div>
-                    <svg class="w-full h-[150px]" preserveAspectRatio="none" viewBox="0 0 600 140">
-                        <path id="an-curve-area" d="M0,70 L600,70 L600,140 L0,140 Z" fill="rgba(80,216,233,0.12)"></path>
-                        <path id="an-curve-line" d="M0,70 L600,70" fill="none" stroke="#50d8e9" stroke-width="2"></path>
-                    </svg>
+                    <div id="an-hover-zone" class="relative h-[165px] cursor-crosshair select-none">
+                        <div id="an-tooltip" class="pointer-events-none opacity-0 transition-opacity duration-150 absolute top-1 left-3 z-20 bg-[#0b0c0f]/95 backdrop-blur-md border border-secondary/35 rounded px-2.5 py-1.5 font-mono-data text-[9px] min-w-[155px]">
+                            <div id="an-tt-label" class="text-secondary font-semibold">STEP</div>
+                            <div id="an-tt-action" class="text-primary uppercase">ACTION</div>
+                            <div class="flex justify-between mt-0.5"><span class="text-[#808490]">REWARD</span><span id="an-tt-rew" class="text-on-surface">0.00</span></div>
+                            <div class="flex justify-between"><span class="text-[#808490]">INC_RATE</span><span id="an-tt-inc" class="text-tertiary">0.000</span></div>
+                        </div>
+                        <div class="absolute inset-0 flex flex-col justify-between pointer-events-none">
+                            <div class="border-t border-white/[0.04] w-full"><span id="an-y-max" class="text-[8px] font-mono-data text-[#6F7480] -mt-2 bg-[#070708] pr-1">+10</span></div>
+                            <div class="border-t border-white/[0.04] w-full"><span id="an-y-mid" class="text-[8px] font-mono-data text-[#6F7480] -mt-2 bg-[#070708] pr-1">0</span></div>
+                            <div class="border-t border-white/[0.04] w-full"><span id="an-y-min" class="text-[8px] font-mono-data text-[#6F7480] -mt-2 bg-[#070708] pr-1">-10</span></div>
+                        </div>
+                        <svg class="w-full h-[155px] relative z-10 overflow-visible" preserveAspectRatio="none" viewBox="0 0 600 140">
+                            <line id="an-zero-line" x1="10" y1="70" x2="590" y2="70" stroke="rgba(255,255,255,0.08)" stroke-dasharray="2 3" stroke-width="1"></line>
+                            <path id="an-curve-area" d="M10,70 L590,70 L590,140 L10,140 Z" fill="rgba(80,216,233,0.14)"></path>
+                            <path id="an-curve-line" d="M10,70 L590,70" fill="none" stroke="#50d8e9" stroke-width="2"></path>
+                            <line id="an-crosshair" x1="0" y1="5" x2="0" y2="135" stroke="rgba(255,255,255,0.22)" stroke-dasharray="3 3" stroke-width="1" opacity="0"></line>
+                            <circle id="an-dot" cx="0" cy="0" r="4" fill="#070708" stroke="#50d8e9" stroke-width="2" opacity="0"></circle>
+                        </svg>
+                    </div>
                     <div id="an-pillars" class="grid grid-cols-5 gap-2 pt-3 border-t border-white/[0.05] text-center font-mono-data text-[10px]"></div>
                 </div>
 
@@ -734,7 +756,44 @@
         }).join("") || `<div class="text-custom-text-muted">(empty log)</div>`;
     }
 
+    let lastAnalysis = null;
+    let analyzerMode = "step";
+    let anCache = { pts: [], curve: [] };
+
+    function renderAnalyzerChart() {
+        if (!lastAnalysis) return;
+        document.querySelectorAll(".an-mode-btn").forEach((b) => {
+            const active = b.dataset.anMode === analyzerMode;
+            b.className = active
+                ? "an-mode-btn px-2.5 py-0.5 rounded border border-primary/50 bg-primary/15 text-primary uppercase"
+                : "an-mode-btn px-2.5 py-0.5 rounded border border-white/10 text-custom-text-muted hover:text-white uppercase";
+        });
+        const curve = analyzerMode === "episode"
+            ? (lastAnalysis.episode_curve || lastAnalysis.curve || [])
+            : (lastAnalysis.step_curve || lastAnalysis.curve || []);
+        if (curve.length < 2) {
+            anCache = { pts: [], curve: [] };
+            return;
+        }
+        const vals = curve.map((c) => c.reward);
+        const minV = Math.min(...vals, 0), maxV = Math.max(...vals, 1), span = Math.max(0.1, maxV - minV);
+        $("an-y-max").textContent = (maxV >= 0 ? "+" : "") + maxV.toFixed(1);
+        $("an-y-mid").textContent = ((maxV + minV) / 2).toFixed(1);
+        $("an-y-min").textContent = minV.toFixed(1);
+        const zeroY = 126 - ((0 - minV) / span) * 112;
+        $("an-zero-line").setAttribute("y1", zeroY.toFixed(1));
+        $("an-zero-line").setAttribute("y2", zeroY.toFixed(1));
+
+        const pts = curve.map((c, i) => [(i / (curve.length - 1)) * 580 + 10, 126 - ((c.reward - minV) / span) * 112]);
+        const d = smoothPath(pts);
+        $("an-curve-line").setAttribute("d", d);
+        const last = pts[pts.length - 1];
+        $("an-curve-area").setAttribute("d", `${d} L${last[0].toFixed(1)},140 L${pts[0][0].toFixed(1)},140 Z`);
+        anCache = { pts, curve };
+    }
+
     function renderAnalysis(data) {
+        lastAnalysis = data;
         const s = data.summary;
         const sf = data.safety_flags;
         const rp = data.reward_pillars;
@@ -750,16 +809,8 @@
         $("an-flags").textContent = `${sf.warnings} / ${sf.catastrophic_events} / ${sf.invalid_actions}`;
         $("an-filename").textContent = `${s.filename} · ${s.algos.join(", ") || "custom"}`;
 
-        const curve = data.curve || [];
-        if (curve.length >= 2) {
-            const vals = curve.map((c) => c.reward);
-            const minV = Math.min(...vals, 0), maxV = Math.max(...vals, 1), span = Math.max(1, maxV - minV);
-            const pts = curve.map((c, i) => [(i / (curve.length - 1)) * 580 + 10, 125 - ((c.reward - minV) / span) * 110]);
-            const d = smoothPath(pts);
-            $("an-curve-line").setAttribute("d", d);
-            const last = pts[pts.length - 1];
-            $("an-curve-area").setAttribute("d", `${d} L${last[0].toFixed(1)},140 L${pts[0][0].toFixed(1)},140 Z`);
-        }
+        analyzerMode = (data.step_curve && data.step_curve.length >= 2) ? "step" : "episode";
+        renderAnalyzerChart();
 
         $("an-pillars").innerHTML = [
             ["BUS", rp.business, "text-secondary"],
@@ -781,11 +832,54 @@
 
         $("an-rows-title").textContent = data.showing_flagged_only ? "FLAGGED_STEPS (WARNINGS / CATASTROPHIC / TERMINATIONS)" : "SAMPLE_STEPS (FIRST 30)";
         $("an-meta-tags").textContent = `AVG_REV $${s.avg_revenue} · MAX_DRIFT ${s.max_fairness_drift}`;
-        $("an-rows-list").innerHTML = (data.rows || []).map((r) => `<div class="flex justify-between items-center py-1 border-b border-white/[0.04]">
-            <span class="text-custom-text-muted">EP ${r.episode} · S${String(r.step).padStart(3, "0")} · <span class="text-primary">${r.action}</span>${r.termination_reason ? ` · <span class="text-error">${r.termination_reason}</span>` : ""}</span>
-            <span>INC ${r.incident_rate.toFixed(3)} · <span class="${r.reward >= 0 ? "text-secondary" : "text-error"}">${r.reward >= 0 ? "+" : ""}${r.reward.toFixed(2)}</span></span>
-        </div>`).join("");
+        $("an-rows-list").innerHTML = (data.rows || []).map((r) => {
+            const badges = [];
+            if (r.catastrophic) badges.push(`<span class="px-1.5 py-0.5 rounded bg-error/20 border border-error/40 text-error text-[9px]">CATASTROPHIC</span>`);
+            if (r.warning) badges.push(`<span class="px-1.5 py-0.5 rounded bg-tertiary/20 border border-tertiary/40 text-tertiary text-[9px]">WARNING</span>`);
+            if (r.invalid) badges.push(`<span class="px-1.5 py-0.5 rounded bg-primary/20 border border-primary/40 text-primary text-[9px]">INVALID</span>`);
+            if (r.termination_reason) badges.push(`<span class="px-1.5 py-0.5 rounded bg-error/10 border border-error/30 text-error text-[9px]">${r.termination_reason}</span>`);
+            return `<div class="flex flex-wrap justify-between items-center gap-2 py-1 border-b border-white/[0.04]">
+                <span class="text-custom-text-muted flex flex-wrap items-center gap-1.5">EP ${r.episode} · S${String(r.step).padStart(3, "0")} · <span class="text-primary">${r.action}</span> ${badges.join(" ")}</span>
+                <span>INC ${r.incident_rate.toFixed(3)} · <span class="${r.reward >= 0 ? "text-secondary" : "text-error"}">${r.reward >= 0 ? "+" : ""}${r.reward.toFixed(2)}</span></span>
+            </div>`;
+        }).join("");
     }
+
+    document.querySelectorAll(".an-mode-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            analyzerMode = btn.dataset.anMode;
+            renderAnalyzerChart();
+        });
+    });
+
+    const anZone = $("an-hover-zone");
+    const anTip = $("an-tooltip");
+    anZone.addEventListener("mouseleave", () => {
+        anTip.style.opacity = "0";
+        $("an-crosshair").setAttribute("opacity", "0");
+        $("an-dot").setAttribute("opacity", "0");
+    });
+    anZone.addEventListener("mousemove", (e) => {
+        const { pts, curve } = anCache;
+        if (!pts || pts.length < 2) return;
+        const rect = anZone.getBoundingClientRect();
+        const relX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const idx = Math.round(relX * (pts.length - 1));
+        const pt = pts[idx], c = curve[idx];
+        $("an-crosshair").setAttribute("x1", pt[0].toFixed(1));
+        $("an-crosshair").setAttribute("x2", pt[0].toFixed(1));
+        $("an-crosshair").setAttribute("opacity", "1");
+        $("an-dot").setAttribute("cx", pt[0].toFixed(1));
+        $("an-dot").setAttribute("cy", pt[1].toFixed(1));
+        $("an-dot").setAttribute("opacity", "1");
+        $("an-tt-label").textContent = c.label;
+        $("an-tt-action").textContent = String(c.action || "step").toUpperCase();
+        $("an-tt-rew").textContent = `${c.reward >= 0 ? "+" : ""}${Number(c.reward).toFixed(2)}`;
+        $("an-tt-rew").className = Number(c.reward) >= 0 ? "text-secondary" : "text-error";
+        $("an-tt-inc").textContent = Number(c.incident_rate || 0).toFixed(3);
+        anTip.style.left = `${Math.min(rect.width - 170, Math.max(6, relX * rect.width + 12)).toFixed(0)}px`;
+        anTip.style.opacity = "1";
+    });
 
     async function analyzeUploadedFile(file) {
         if (!file) return;
