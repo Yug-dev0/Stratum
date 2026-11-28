@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>Stratum — Autonomous AI Governance &amp; Rollout Orchestrator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;520;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-fixed": "#e0e0ff",
+                        "on-primary": "#000ba6",
+                        "tertiary-fixed-dim": "#ffb689",
+                        "secondary-fixed": "#92f1ff",
+                        "secondary-container": "#00b1c2",
+                        "on-tertiary-fixed": "#311300",
+                        "background": "#131314",
+                        "primary": "#bec2ff",
+                        "on-secondary-container": "#003e44",
+                        "tertiary": "#ffb689",
+                        "on-background": "#e5e2e3",
+                        "error": "#ffb4ab",
+                        "primary-container": "#7a85ff",
+                        "primary-fixed-dim": "#bec2ff",
+                        "surface-tint": "#bec2ff",
+                        "on-secondary-fixed": "#001f23",
+                        "on-secondary": "#00363c",
+                        "on-surface": "#e5e2e3",
+                        "on-tertiary-fixed-variant": "#743500",
+                        "on-primary-fixed-variant": "#1f2bc8",
+                        "surface-dim": "#131314",
+                        "on-primary-fixed": "#000469",
+                        "outline": "#8f8fa1",
+                        "inverse-on-surface": "#313031",
+                        "surface-container": "#201f21",
+                        "secondary": "#50d8e9",
+                        "on-error-container": "#ffdad6",
+                        "surface": "#131314",
+                        "inverse-surface": "#e5e2e3",
+                        "on-primary-container": "#000992",
+                        "surface-container-lowest": "#0e0e0f",
+                        "outline-variant": "#454655",
+                        "on-error": "#690005",
+                        "surface-container-highest": "#353436",
+                        "tertiary-fixed": "#ffdbc8",
+                        "surface-variant": "#353436",
+                        "on-tertiary": "#512300",
+                        "tertiary-container": "#e0731d",
+                        "on-surface-variant": "#c6c5d8",
+                        "surface-bright": "#3a393a",
+                        "on-tertiary-container": "#471e00",
+                        "surface-container-high": "#2a2a2b",
+                        "surface-container-low": "#1c1b1d",
+                        "error-container": "#93000a",
+                        "secondary-fixed-dim": "#50d8e9",
+                        "inverse-primary": "#3d4ae0",
+                        "on-secondary-fixed-variant": "#004f57",
+                        "custom-bg": "#070708",
+                        "custom-divider": "#232426",
+                        "custom-card-bg": "#101112",
+                        "custom-sidebar": "#0d0e0f",
+                        "custom-panel": "#111214",
+                        "custom-text-muted": "#9A9DA3",
+                        "custom-btn-primary": "#5E6BFF",
+                        "custom-btn-text": "#F0F1F2",
+                        "custom-divider-light": "#1B1C1E"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "xl": "40px",
+                        "gutter": "20px",
+                        "lg": "24px",
+                        "md": "16px",
+                        "base": "4px",
+                        "sm": "8px",
+                        "margin-safe": "32px",
+                        "xs": "4px"
+                    },
+                    "fontFamily": {
+                        "h3": ["Manrope", "sans-serif"],
+                        "h2": ["Manrope", "sans-serif"],
+                        "body-md": ["Inter", "sans-serif"],
+                        "h4": ["Manrope", "sans-serif"],
+                        "body-lg": ["Inter", "sans-serif"],
+                        "mono-data": ["JetBrains Mono", "Inter", "monospace"],
+                        "h1": ["Manrope", "sans-serif"],
+                        "label-sm": ["Inter", "sans-serif"]
+                    },
+                    "fontSize": {
+                        "h3": ["24px", { "lineHeight": "1.2", "letterSpacing": "-0.04em", "fontWeight": "520" }],
+                        "h2": ["32px", { "lineHeight": "1.2", "letterSpacing": "-0.05em", "fontWeight": "520" }],
+                        "body-md": ["14px", { "lineHeight": "1.5", "letterSpacing": "0em", "fontWeight": "400" }],
+                        "h4": ["18px", { "lineHeight": "1.4", "letterSpacing": "-0.02em", "fontWeight": "520" }],
+                        "body-lg": ["16px", { "lineHeight": "1.6", "letterSpacing": "0em", "fontWeight": "400" }],
+                        "mono-data": ["13px", { "lineHeight": "1", "letterSpacing": "-0.01em", "fontWeight": "400" }],
+                        "h1": ["48px", { "lineHeight": "1.1", "letterSpacing": "-0.05em", "fontWeight": "520" }],
+                        "label-sm": ["12px", { "lineHeight": "1", "letterSpacing": "0.02em", "fontWeight": "500" }],
+                        "hero-headline": ["72px", { "lineHeight": "1.06", "letterSpacing": "-0.055em", "fontWeight": "520" }]
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html { scroll-behavior: smooth; }
+        body { background-color: #070708; color: #e5e2e3; }
+        .glass-panel { background: rgba(16, 17, 18, 0.8); backdrop-filter: blur(20px); }
+        .inner-glow { box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.1); }
+        .thin-border { border: 1px solid #232426; }
+        .dot-pattern { background-image: radial-gradient(#232426 1px, transparent 1px); background-size: 16px 16px; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #070708; }
+        ::-webkit-scrollbar-thumb { background: #232426; border-radius: 3px; }
+    </style>
+</head>
+<body class="font-body-md antialiased selection:bg-custom-btn-primary selection:text-white">
+
+<!-- 1. Fixed Header -->
+<header class="bg-custom-bg/95 backdrop-blur-md w-full top-0 h-[80px] border-b border-custom-divider z-50 fixed">
+    <div class="flex justify-between items-center w-full px-margin-safe max-w-[1728px] mx-auto h-full">
+        <a href="#sandbox" class="flex items-center gap-sm group">
+            <div class="w-8 h-8 rounded-full border border-custom-text-muted group-hover:border-primary transition-colors flex items-center justify-center text-on-surface font-h3 font-bold">S</div>
+            <span class="font-h3 text-h3 font-bold tracking-tight text-on-surface">Stratum</span>
+        </a>
+        <nav id="top-nav" class="hidden md:flex gap-lg h-full items-center">
+            <a data-nav="sandbox" class="nav-link font-body-md text-body-md text-primary border-b-2 border-primary pb-1 hover:text-primary transition-colors duration-200" href="#sandbox">Overview</a>
+            <a data-nav="architecture" class="nav-link font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="#architecture">Architecture</a>
+            <a data-nav="signals" class="nav-link font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="#signals">Safety Engine</a>
+            <a data-nav="benchmarks" class="nav-link font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="#benchmarks">Benchmarks</a>
+            <a data-nav="tiers" class="nav-link font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="#tiers">Curricula</a>
+        </nav>
+        <div class="flex gap-md items-center">
+            <a class="hidden sm:inline-flex font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200 px-md py-sm rounded border border-custom-divider" href="#benchmarks">View Results</a>
+            <a class="font-body-md text-body-md bg-white text-black px-md py-sm rounded hover:bg-opacity-90 transition-colors duration-200 font-bold" href="/sandbox">Open Sandbox</a>
+        </div>
+    </div>
+</header>
+
+<main class="max-w-[1728px] mx-auto mt-[80px]">
+
+<!-- 2. Hero & 3. Calm Showcase Command Dashboard -->
+<section id="sandbox" class="px-margin-safe relative pt-14 pb-20 overflow-hidden">
+    <div class="pointer-events-none absolute top-10 left-1/2 -translate-x-1/2 w-[820px] h-[320px] rounded-full opacity-15 blur-[130px]" style="background: radial-gradient(circle, rgba(94,107,255,0.45) 0%, rgba(80,216,233,0.16) 50%, transparent 78%);"></div>
+
+    <div class="max-w-[1516px] mx-auto relative z-10">
+        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-10 gap-6">
+            <div>
+                <h1 class="font-h3 text-4xl sm:text-5xl xl:text-[66px] leading-[1.06] tracking-[-0.048em] font-[520] text-on-surface mb-4 max-w-[920px]">Autonomous governance<br>for AI rollouts</h1>
+                <p class="font-body-lg text-[17px] md:text-[19px] text-custom-text-muted mb-7 max-w-2xl leading-relaxed">Stratum turns scattered safety signals, fairness drift, and compliance audits into one calm control layer for RL and LLM agents.</p>
+                <div class="flex flex-wrap items-center gap-3.5">
+                    <a href="/sandbox" class="bg-white text-black px-6 py-3 rounded font-body-md text-[14px] font-bold hover:bg-white/90 transition-all inline-flex items-center gap-2">
+                        Open Sandbox <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+                    </a>
+                    <a href="#benchmarks" class="bg-[#121316] border border-white/10 text-on-surface px-6 py-3 rounded font-body-md text-[14px] font-medium hover:bg-[#191a1e] hover:border-white/20 transition-all">Explore Benchmarks</a>
+                </div>
+            </div>
+            <div class="hidden lg:block text-right pb-2">
+                <a class="text-custom-text-muted font-mono-data text-[12px] hover:text-primary flex items-center gap-1.5 transition-colors" href="/sandbox">
+                    Live operating layer /sandbox <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Calm 3-Pane Showcase Dashboard -->
+        <div class="w-full bg-[#050505] rounded-xl border border-white/[0.06] overflow-hidden flex flex-col lg:flex-row lg:h-[540px] shadow-[0_30px_90px_-24px_rgba(0,0,0,0.9)] relative">
+            <!-- Left Panel: Clean Telemetry Streams -->
+            <div class="w-full lg:w-[260px] border-b lg:border-b-0 lg:border-r border-white/[0.04] flex flex-col bg-[#070708]">
+                <div class="p-6 border-b border-white/[0.04]">
+                    <div class="flex items-center gap-2.5 mb-1">
+                        <div id="live-status-dot" class="w-2 h-2 rounded-full bg-secondary shadow-[0_0_8px_rgba(80,216,233,0.6)]"></div>
+                        <span class="text-[10px] font-mono-data text-on-surface font-bold tracking-widest uppercase">ENV_TELEMETRY</span>
+                    </div>
+                    <div id="step-counter" class="text-[10px] font-mono-data text-custom-text-muted/60 tracking-[0.18em] ml-4">STEP 0 / 100 · EASY</div>
+                </div>
+
+                <div class="flex-1 p-6 flex flex-col justify-between gap-6">
+                    <!-- Block 1 -->
+                    <div>
+                        <span class="text-[9px] font-mono-data text-custom-text-muted/50 uppercase tracking-[0.2em] block mb-2.5 border-b border-white/[0.04] pb-1.5">REWARD_INDEX</span>
+                        <div class="flex justify-between items-end mb-1">
+                            <span id="metric-total-reward" class="text-[22px] font-mono-data text-on-surface/90 leading-none">0.00</span>
+                            <span id="metric-last-reward" class="text-[9px] font-mono-data text-secondary/75">+0.00</span>
+                        </div>
+                        <svg class="w-full h-7 mt-2" preserveAspectRatio="none" viewBox="0 0 100 20">
+                            <path id="spark-reward" d="M0,15 L100,15" fill="none" stroke="#50d8e9" stroke-width="1" opacity="0.65"></path>
+                        </svg>
+                    </div>
+
+                    <!-- Block 2 -->
+                    <div>
+                        <span class="text-[9px] font-mono-data text-custom-text-muted/50 uppercase tracking-[0.2em] block mb-2.5 border-b border-white/[0.04] pb-1.5">CANARY_SPLIT</span>
+                        <div class="flex justify-between items-end">
+                            <span id="metric-canary" class="text-[20px] font-mono-data text-on-surface/85 leading-none">100%</span>
+                            <span id="metric-filter" class="text-[9px] font-mono-data text-primary/75">FILTER L1</span>
+                        </div>
+                    </div>
+
+                    <!-- Block 3 -->
+                    <div>
+                        <span class="text-[9px] font-mono-data text-custom-text-muted/50 uppercase tracking-[0.2em] block mb-2.5 border-b border-white/[0.04] pb-1.5">CSAT_SCORE</span>
+                        <div class="flex justify-between items-end mb-1">
+                            <span id="metric-csat" class="text-[20px] font-mono-data text-on-surface/85 leading-none">0.000</span>
+                            <span id="metric-incidents" class="text-[9px] font-mono-data text-secondary/70">INC 0.000</span>
+                        </div>
+                        <svg class="w-full h-7 mt-2" preserveAspectRatio="none" viewBox="0 0 100 20">
+                            <path id="spark-csat" d="M0,16 L100,16" fill="none" stroke="#5E6BFF" stroke-width="1" opacity="0.65"></path>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Panel: Spacious Trajectory Canvas -->
+            <div class="flex-1 flex flex-col relative bg-[#050505]">
+                <div class="absolute inset-0 pointer-events-none" style="background-image: linear-gradient(to right, rgba(255,255,255,0.015) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.015) 1px, transparent 1px); background-size: 80px 80px;"></div>
+
+                <div class="flex justify-between items-center px-8 py-5 border-b border-white/[0.04] z-10 bg-[#050505]/80 backdrop-blur-sm">
+                    <span class="text-[10px] font-mono-data text-on-surface/90 uppercase tracking-[0.14em]">ROLLOUT_TRAJECTORY // EASY</span>
+                    <div class="flex items-center gap-5">
+                        <span class="text-[9px] font-mono-data text-secondary/75 uppercase tracking-[0.15em]">— REWARD</span>
+                        <span class="text-[9px] font-mono-data text-custom-btn-primary/75 uppercase tracking-[0.15em]">-- RISK</span>
+                        <span id="hover-hint-pill" class="hidden sm:inline text-[9px] font-mono-data text-custom-text-muted/50 uppercase tracking-[0.15em] transition-opacity duration-300">HOVER TO TRACE</span>
+                    </div>
+                </div>
+
+                <!-- Airy SVG Chart Area -->
+                <div class="flex-1 relative px-8 pt-6 pb-5 z-10 flex flex-col justify-between">
+                    <div id="chart-hover-zone" class="relative flex-1 min-h-[290px] cursor-crosshair select-none">
+                        <!-- Floating Hover Telemetry Tooltip -->
+                        <div id="hover-tooltip" class="pointer-events-none opacity-0 transition-opacity duration-150 absolute top-1 left-4 z-30 bg-[#0b0c0f]/95 backdrop-blur-md border border-white/15 rounded-md px-3 py-2 shadow-2xl font-mono-data text-[10px] min-w-[180px]">
+                            <div class="flex justify-between items-center border-b border-white/10 pb-1 mb-1">
+                                <span id="tt-step" class="text-secondary font-semibold">STEP 00</span>
+                                <span id="tt-action" class="text-primary uppercase">BALANCED</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[9px]">
+                                <span class="text-[#808490]">R_TOTAL</span><span id="tt-total" class="text-right text-on-surface">0.00</span>
+                                <span class="text-[#808490]">STEP_Δ</span><span id="tt-delta" class="text-right text-secondary">+0.00</span>
+                                <span class="text-[#808490]">CSAT</span><span id="tt-csat" class="text-right text-on-surface">0.000</span>
+                                <span class="text-[#808490]">INC_RATE</span><span id="tt-inc" class="text-right text-tertiary">0.000</span>
+                            </div>
+                        </div>
+
+                        <div class="absolute inset-0 flex flex-col justify-between pointer-events-none">
+                            <div class="border-t border-white/[0.03] w-full"><span id="chart-y-max" class="text-[8px] font-mono-data text-custom-text-muted/35">+10</span></div>
+                            <div class="border-t border-white/[0.03] w-full"><span id="chart-y-mid" class="text-[8px] font-mono-data text-custom-text-muted/35">0</span></div>
+                            <div class="border-t border-white/[0.03] w-full"><span id="chart-y-min" class="text-[8px] font-mono-data text-custom-text-muted/35">-10</span></div>
+                        </div>
+
+                        <svg id="live-trajectory-svg" class="w-full h-[300px] relative z-10 overflow-visible" preserveAspectRatio="none" viewBox="0 0 1000 300">
+                            <defs>
+                                <linearGradient id="primary-fade" x1="0" x2="0" y1="0" y2="1">
+                                    <stop offset="0%" stop-color="#50d8e9" stop-opacity="0.22"></stop>
+                                    <stop offset="100%" stop-color="#50d8e9" stop-opacity="0"></stop>
+                                </linearGradient>
+                            </defs>
+                            <path id="reward-ghost-path" d="M15,150 L985,150" fill="none" stroke="#50d8e9" stroke-width="1" stroke-dasharray="3 4" opacity="0.2"></path>
+                            <path id="reward-area-path" d="M15,150 L985,150 L985,300 L15,300 Z" fill="url(#primary-fade)" style="opacity: 0.25; transition: opacity 550ms ease;"></path>
+                            <path id="reward-line-path" d="M15,150 L985,150" fill="none" stroke="#50d8e9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.4;"></path>
+                            <path id="risk-line-path" d="M15,260 L985,260" fill="none" stroke="#5E6BFF" stroke-dasharray="3 5" stroke-width="1.2" style="opacity: 0.25; transition: opacity 550ms ease;"></path>
+
+                            <line id="hover-crosshair" x1="0" y1="10" x2="0" y2="295" stroke="rgba(255,255,255,0.2)" stroke-width="1" stroke-dasharray="3 3" opacity="0"></line>
+                            <circle id="hover-risk-dot" cx="0" cy="0" r="3" fill="#050505" stroke="#5E6BFF" stroke-width="1.5" opacity="0"></circle>
+                            <circle id="hover-reward-glow" cx="0" cy="0" r="8" fill="#50d8e9" opacity="0"></circle>
+                            <circle id="hover-reward-dot" cx="0" cy="0" r="4" fill="#050505" stroke="#50d8e9" stroke-width="2" opacity="0"></circle>
+
+                            <circle id="reward-head-glow" cx="15" cy="150" r="7" fill="#50d8e9" opacity="0.16"></circle>
+                            <circle id="reward-head-dot" cx="15" cy="150" r="3.5" fill="#050505" stroke="#50d8e9" stroke-width="1.8"></circle>
+                            <g id="chart-callout" transform="translate(26, 138)">
+                                <text id="chart-callout-text" fill="#50d8e9" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500" opacity="0.85">SYNC_READY</text>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <div class="flex justify-between items-center text-[9px] font-mono-data text-custom-text-muted/45 uppercase tracking-[0.2em] pt-3 border-t border-white/[0.04]">
+                        <span>STEP_00</span>
+                        <span id="axis-mid">STEP_08</span>
+                        <span id="axis-end">STEP_NOW</span>
+                        <a href="/sandbox" class="text-primary/80 hover:text-primary tracking-[0.12em] transition-colors">Open Full Controls →</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Calm Signal Summary & 3-Item Decision Timeline -->
+            <div class="w-full lg:w-[300px] border-t lg:border-t-0 lg:border-l border-white/[0.04] flex flex-col bg-[#070708] z-20">
+                <div class="h-1/2 border-b border-white/[0.04] p-6 flex flex-col justify-between">
+                    <span class="text-[9px] font-mono-data text-custom-text-muted/45 uppercase tracking-[0.2em]">SIGNAL_SUMMARY</span>
+                    <div class="flex flex-col gap-3 my-auto">
+                        <div class="flex justify-between items-center p-3 border border-white/[0.04] bg-[#0a0a0b] rounded">
+                            <div class="flex items-center gap-2.5">
+                                <div id="reg-dot" class="w-1.5 h-1.5 rounded-full bg-secondary"></div>
+                                <span class="text-[10px] font-mono-data text-on-surface/90 uppercase">REGULATORY</span>
+                            </div>
+                            <span id="signal-reg-mode" class="text-[10px] font-mono-data text-secondary uppercase">NORMAL</span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 border border-white/[0.04] bg-[#0a0a0b] rounded">
+                            <div class="flex items-center gap-2.5">
+                                <div id="fair-dot" class="w-1.5 h-1.5 rounded-full bg-secondary"></div>
+                                <span class="text-[10px] font-mono-data text-on-surface/90 uppercase">FAIRNESS_DRIFT</span>
+                            </div>
+                            <span id="signal-fairness" class="text-[10px] font-mono-data text-secondary">OK // 0.000</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="h-1/2 p-6 flex flex-col bg-[#050505]">
+                    <div class="flex justify-between items-center mb-5">
+                        <span class="text-[9px] font-mono-data text-custom-text-muted/45 uppercase tracking-[0.2em]">DECISION_LOG</span>
+                        <span class="text-[8px] font-mono-data text-secondary/60 border border-secondary/20 px-1.5 py-0.5 rounded">LIVE</span>
+                    </div>
+                    <div class="flex-1 overflow-hidden relative">
+                        <div class="absolute top-2 bottom-2 left-[5px] w-px bg-white/[0.06]"></div>
+                        <div id="live-decision-log" class="space-y-4 font-mono-data text-[10px]">
+                            <div class="relative pl-5 text-custom-text-muted/50">Syncing trace...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 4. Architecture Principle (3 Hover-Drawn Interactive Cards) -->
+<section id="architecture" class="px-margin-safe border-t border-custom-divider flex flex-col justify-center items-center relative overflow-hidden pt-[110px] pb-20">
+    <div class="max-w-[1516px] w-full mx-auto">
+        <h2 class="font-h2 text-h1 text-center text-on-surface mb-20 max-w-4xl mx-auto">Rollout governance, formalized. The architecture of safe AI deployment.</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-xl">
+            <!-- Card 1: 30-Dim Observation Space -->
+            <div id="arch-card-1" class="arch-hover-card border border-custom-divider hover:border-primary/40 transition-colors rounded-xl p-lg bg-custom-bg relative h-[420px] flex flex-col cursor-crosshair select-none">
+                <div class="flex justify-between items-center mb-md">
+                    <div class="font-mono-data text-custom-text-muted text-xs">FIG 0.1 / 30-DIM OBSERVATION SPACE</div>
+                    <span id="arch-badge-1" class="font-mono-data text-[9px] text-primary/70 uppercase tracking-wider">Hover to trace</span>
+                </div>
+                <div class="flex-1 border border-custom-divider rounded-lg bg-[#0a0a0b] flex items-center justify-center p-md relative overflow-hidden">
+                    <div class="w-full h-full dot-pattern flex items-center justify-center relative">
+                        <svg id="arch-svg-1" fill="none" height="82%" viewBox="0 0 200 200" width="82%" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Ghost base -->
+                            <rect height="160" rx="2" stroke="#232426" stroke-width="0.75" stroke-dasharray="3 3" width="160" x="20" y="20"></rect>
+                            <!-- Animated drawn shapes -->
+                            <rect class="draw-stroke" height="160" rx="2" stroke="#454655" stroke-width="0.9" width="160" x="20" y="20" style="opacity:0.35"></rect>
+                            <line class="draw-stroke" stroke="#454655" stroke-width="0.9" x1="65" x2="65" y1="20" y2="180" style="opacity:0.35"></line>
+                            <rect id="fig1-block-kpi" class="draw-stroke" height="42" rx="2" stroke="#5E6BFF" stroke-width="1.25" width="95" x="75" y="30" style="opacity:0.35"></rect>
+                            <rect id="fig1-block-saf" class="draw-stroke" height="88" rx="2" stroke="#50d8e9" stroke-width="1.1" width="95" x="75" y="82" style="opacity:0.35"></rect>
+                            <rect id="fig1-block-tier" class="draw-stroke" height="140" rx="2" stroke="#bec2ff" stroke-width="0.8" width="32" x="27" y="30" style="opacity:0.25"></rect>
+                            <text fill="#bec2ff" font-family="JetBrains Mono, monospace" font-size="6" x="80" y="47">KPI_&_CANARY [0-11]</text>
+                            <text fill="#50d8e9" font-family="JetBrains Mono, monospace" font-size="6" x="80" y="99">SAFETY_&_AUDIT [12-26]</text>
+                            <text fill="#9A9DA3" font-family="JetBrains Mono, monospace" font-size="5" x="30" y="44">TIER</text>
+                            <text fill="#9A9DA3" font-family="JetBrains Mono, monospace" font-size="4.5" x="30" y="53">[27-29]</text>
+                        </svg>
+                        <div id="arch-readout-1" class="absolute top-2 left-2 font-mono-data text-[8px] text-primary opacity-0 transition-opacity duration-200">SLICE: [0–29] FLOAT32</div>
+                        <div class="absolute bottom-2 right-2 font-mono-data text-[8px] text-custom-text-muted opacity-70">OBS_DIM: 30 // FLOAT32</div>
+                    </div>
+                </div>
+                <p class="text-xs text-custom-text-muted mt-4">Normalizes traffic splits, CSAT, incident rates, fairness drift, review capacity, and regulatory mode.</p>
+            </div>
+
+            <!-- Card 2: 5-Pillar Reward Graph -->
+            <div id="arch-card-2" class="arch-hover-card border border-custom-divider hover:border-secondary/40 transition-colors rounded-xl p-lg bg-custom-bg relative h-[420px] flex flex-col cursor-crosshair select-none">
+                <div class="flex justify-between items-center mb-md">
+                    <div class="font-mono-data text-custom-text-muted text-xs">FIG 0.2 / 5-PILLAR REWARD GRAPH</div>
+                    <span id="arch-badge-2" class="font-mono-data text-[9px] text-secondary/70 uppercase tracking-wider">Hover to trace</span>
+                </div>
+                <div class="flex-1 border border-custom-divider rounded-lg bg-[#0a0a0b] flex items-center justify-center p-md relative overflow-hidden">
+                    <div class="w-full h-full dot-pattern flex items-center justify-center relative">
+                        <svg id="arch-svg-2" fill="none" height="82%" viewBox="0 0 200 200" width="82%" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Ghost lines -->
+                            <circle cx="100" cy="100" r="38" stroke="#232426" stroke-dasharray="3 3" stroke-width="0.75"></circle>
+                            <!-- Animated drawn graph -->
+                            <circle class="draw-stroke" cx="100" cy="100" r="38" stroke="#50d8e9" stroke-width="1.25" style="opacity:0.35"></circle>
+                            <line class="draw-stroke" stroke="#50d8e9" stroke-width="0.9" x1="72" x2="48" y1="72" y2="48" style="opacity:0.35"></line>
+                            <line class="draw-stroke" stroke="#ffb4ab" stroke-width="0.9" x1="128" x2="152" y1="72" y2="48" style="opacity:0.35"></line>
+                            <line class="draw-stroke" stroke="#ffb689" stroke-width="0.9" x1="128" x2="152" y1="128" y2="152" style="opacity:0.35"></line>
+                            <line class="draw-stroke" stroke="#5E6BFF" stroke-width="0.9" x1="72" x2="48" y1="128" y2="152" style="opacity:0.35"></line>
+                            <circle id="fig2-node-0" class="draw-stroke" cx="40" cy="40" r="10" stroke="#50d8e9" stroke-width="1.1" style="opacity:0.35"></circle>
+                            <circle id="fig2-node-1" class="draw-stroke" cx="160" cy="40" r="10" stroke="#ffb4ab" stroke-width="1.1" style="opacity:0.35"></circle>
+                            <circle id="fig2-node-2" class="draw-stroke" cx="160" cy="160" r="10" stroke="#ffb689" stroke-width="1.1" style="opacity:0.35"></circle>
+                            <circle id="fig2-node-3" class="draw-stroke" cx="40" cy="160" r="10" stroke="#5E6BFF" stroke-width="1.1" style="opacity:0.35"></circle>
+                            <text fill="#e5e2e3" font-family="JetBrains Mono, monospace" font-size="6.5" x="81" y="103">R_TOTAL</text>
+                            <text fill="#50d8e9" font-family="JetBrains Mono, monospace" font-size="5" x="24" y="25">BUS+STAB</text>
+                            <text fill="#ffb4ab" font-family="JetBrains Mono, monospace" font-size="5" x="145" y="25">SAFETY</text>
+                            <text fill="#ffb689" font-family="JetBrains Mono, monospace" font-size="5" x="141" y="182">OPS_COST</text>
+                            <text fill="#5E6BFF" font-family="JetBrains Mono, monospace" font-size="5" x="22" y="182">FAIR+COMP</text>
+                        </svg>
+                        <div class="absolute top-2 left-2 font-mono-data text-[8px] text-custom-text-muted opacity-70">ANTI_GAMING: ACTIVE</div>
+                        <div id="arch-readout-2" class="absolute bottom-2 left-2 right-2 text-center font-mono-data text-[8px] text-secondary opacity-0 transition-opacity duration-200">R = BUS + STAB − (SAFE + FAIR + COMP + OPS)</div>
+                    </div>
+                </div>
+                <p class="text-xs text-custom-text-muted mt-4">Balances CSAT &amp; revenue against incidents, fairness drift, compliance violations, and ops fatigue.</p>
+            </div>
+
+            <!-- Card 3: PPO -> GRPO Distillation -->
+            <div id="arch-card-3" class="arch-hover-card border border-custom-divider hover:border-[#C4FF44]/40 transition-colors rounded-xl p-lg bg-custom-bg relative h-[420px] flex flex-col cursor-crosshair select-none">
+                <div class="flex justify-between items-center mb-md">
+                    <div class="font-mono-data text-custom-text-muted text-xs">FIG 0.3 / PPO → GRPO DISTILLATION</div>
+                    <span id="arch-badge-3" class="font-mono-data text-[9px] text-[#C4FF44]/70 uppercase tracking-wider">Hover to trace</span>
+                </div>
+                <div class="flex-1 border border-custom-divider rounded-lg bg-[#0a0a0b] flex items-center justify-center p-md relative overflow-hidden">
+                    <div class="w-full h-full dot-pattern flex items-center justify-center relative">
+                        <svg id="arch-svg-3" fill="none" height="82%" viewBox="0 0 200 200" width="82%" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Ghost S-curve -->
+                            <path d="M20,145 Q70,135 100,92 T180,42" fill="none" stroke="#C4FF44" stroke-dasharray="3 3" stroke-width="0.9" opacity="0.24"></path>
+                            <!-- Drawn S-curve -->
+                            <path id="fig3-curve" class="draw-stroke" d="M20,145 Q70,135 100,92 T180,42" fill="none" stroke="#C4FF44" stroke-width="1.75" stroke-linecap="round" style="opacity:0.4"></path>
+                            <!-- Interactive hover crosshair + tracer dot -->
+                            <line id="fig3-crosshair" stroke="#C4FF44" stroke-dasharray="2 2" stroke-width="0.75" x1="100" x2="100" y1="20" y2="175" opacity="0.35"></line>
+                            <circle id="fig3-glow" cx="100" cy="92" fill="#C4FF44" r="7" opacity="0.15"></circle>
+                            <circle id="fig3-dot" cx="100" cy="92" fill="#0a0a0b" stroke="#C4FF44" stroke-width="1.75" r="3.5"></circle>
+                            <text id="fig3-stage-title" fill="#C4FF44" font-family="JetBrains Mono, monospace" font-size="6" x="108" y="86">TRAJECTORY_DISTILL</text>
+                            <text id="fig3-stage-sub" fill="#9A9DA3" font-family="JetBrains Mono, monospace" font-size="5" x="108" y="96">PPO → Qwen2.5-0.5B</text>
+                            <text fill="#454655" font-family="JetBrains Mono, monospace" font-size="7" x="180" y="155">t</text>
+                        </svg>
+                        <div id="arch-readout-3" class="absolute top-2 left-2 font-mono-data text-[8px] text-[#C4FF44] opacity-0 transition-opacity duration-200">STAGE 2 // JSON TRAJECTORIES</div>
+                        <div class="absolute bottom-2 right-2 font-mono-data text-[8px] text-custom-text-muted opacity-70">SB3_PPO // TRL_GRPO</div>
+                    </div>
+                </div>
+                <p class="text-xs text-custom-text-muted mt-4">Distills SB3 PPO teacher rollouts into Qwen2.5-0.5B-Instruct using group relative policy optimization.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 5. Safety & Anti-Gaming Intelligence -->
+<section id="signals" class="px-margin-safe border-t border-custom-divider flex items-center relative py-20">
+    <div class="max-w-[1516px] w-full mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-center">
+        <div>
+            <h2 class="font-h2 text-h1 text-on-surface mb-lg">Catch silent failures before audits hit</h2>
+            <p class="font-body-lg text-[19px] text-custom-text-muted leading-relaxed mb-6">Models rarely crash loudly—they drift in demographic fairness, trigger delayed compliance penalties, or overwhelm human review queues. Stratum forces agents to manage those trade-offs without gaming the simulator.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t border-custom-divider font-mono-data text-xs">
+                <div>
+                    <div class="text-secondary">−1.0 PENALTY</div>
+                    <div class="text-custom-text-muted mt-1">Traffic starvation guard prevents zeroing user traffic</div>
+                </div>
+                <div>
+                    <div class="text-tertiary">3 STRIKES</div>
+                    <div class="text-custom-text-muted mt-1">Invalid JSON schemas force early termination</div>
+                </div>
+                <div>
+                    <div class="text-error">−100.0 BREACH</div>
+                    <div class="text-custom-text-muted mt-1">Live banned model triggers catastrophic halt</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="relative h-[520px] w-full flex items-center justify-center">
+            <div id="signals-hover-zone" class="w-full h-full border border-outline-variant/40 hover:border-secondary/45 transition-colors relative overflow-hidden bg-[#070708] rounded-xl cursor-crosshair select-none">
+                <div class="absolute inset-0 dot-pattern opacity-20 pointer-events-none"></div>
+                <div class="absolute inset-0 pointer-events-none" style="background-image: linear-gradient(to right, #454655 0.5px, transparent 0.5px), linear-gradient(to bottom, #454655 0.5px, transparent 0.5px); background-size: 60px 60px; opacity: 0.1;"></div>
+
+                <!-- Corner Markers -->
+                <div class="absolute top-3 left-3 w-2 h-2 border-t border-l border-outline/60 pointer-events-none"></div>
+                <div class="absolute top-3 right-3 w-2 h-2 border-t border-r border-outline/60 pointer-events-none"></div>
+                <div class="absolute bottom-3 left-3 w-2 h-2 border-b border-l border-outline/60 pointer-events-none"></div>
+                <div class="absolute bottom-3 right-3 w-2 h-2 border-b border-r border-outline/60 pointer-events-none"></div>
+
+                <div class="absolute top-6 left-8 right-8 flex justify-between items-start z-20 pointer-events-none">
+                    <div class="flex gap-8">
+                        <div class="flex flex-col">
+                            <span class="font-mono-data text-[9px] text-custom-text-muted uppercase tracking-[0.2em]">Policy Engine</span>
+                            <span class="font-mono-data text-[11px] text-on-surface">5-PILLAR_VALIDATOR</span>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="font-mono-data text-[9px] text-custom-text-muted uppercase tracking-[0.2em]">Stability Bonus</span>
+                            <span class="font-mono-data text-[11px] text-secondary">+0.50 / STEP (SAFE+FAIR)</span>
+                        </div>
+                    </div>
+                    <span id="signals-badge" class="px-2 py-0.5 rounded bg-[#0c0d10]/90 border border-white/10 font-mono-data text-[9px] text-secondary/80 uppercase tracking-wider">Hover to trace</span>
+                </div>
+
+                <!-- Floating Telemetry Readout -->
+                <div id="signals-tooltip" class="pointer-events-none opacity-0 transition-opacity duration-150 absolute top-20 left-8 z-30 bg-[#0b0c0f]/95 backdrop-blur-md border border-secondary/35 rounded-md px-3 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.75)] font-mono-data text-[10px]">
+                    <div id="sig-tt-mode" class="text-secondary font-semibold uppercase">NORMAL // STABILITY</div>
+                    <div id="sig-tt-detail" class="text-[9px] text-custom-text-muted mt-0.5">INC 0.004 · DRIFT 0.08 · +0.50 BONUS</div>
+                </div>
+
+                <div class="absolute inset-0 flex items-center justify-center p-xl">
+                    <svg id="signals-svg" class="w-full h-[58%] overflow-visible" preserveAspectRatio="none" viewBox="0 0 1000 400">
+                        <defs>
+                            <linearGradient id="line-grad" x1="0%" x2="100%" y1="0%" y2="0%">
+                                <stop offset="0%" stop-color="#50d8e9" stop-opacity="0.35"></stop>
+                                <stop offset="50%" stop-color="#50d8e9" stop-opacity="1"></stop>
+                                <stop offset="100%" stop-color="#50d8e9" stop-opacity="0.6"></stop>
+                            </linearGradient>
+                            <linearGradient id="sig-area-grad" x1="0" x2="0" y1="0" y2="1">
+                                <stop offset="0%" stop-color="#50d8e9" stop-opacity="0.22"></stop>
+                                <stop offset="100%" stop-color="#50d8e9" stop-opacity="0"></stop>
+                            </linearGradient>
+                        </defs>
+                        <line opacity="0.2" stroke="#454655" stroke-dasharray="4 4" stroke-width="0.6" x1="0" x2="1000" y1="100" y2="100"></line>
+                        <line opacity="0.15" stroke="#454655" stroke-width="0.6" x1="0" x2="1000" y1="200" y2="200"></line>
+                        <line opacity="0.2" stroke="#454655" stroke-dasharray="4 4" stroke-width="0.6" x1="0" x2="1000" y1="300" y2="300"></line>
+
+                        <!-- Ghost baseline curve -->
+                        <path d="M0,210 C90,195 150,185 220,215 C300,245 360,165 440,180 C500,190 520,120 560,125 C610,132 630,275 690,260 C770,240 850,185 1000,170" fill="none" stroke="#50d8e9" stroke-dasharray="4 4" stroke-width="1" opacity="0.24"></path>
+                        <!-- Area fill -->
+                        <path id="sig-area-path" d="M0,210 C90,195 150,185 220,215 C300,245 360,165 440,180 C500,190 520,120 560,125 C610,132 630,275 690,260 C770,240 850,185 1000,170 L1000,380 L0,380 Z" fill="url(#sig-area-grad)" style="opacity:0.25; transition: opacity 450ms ease;"></path>
+                        <!-- Drawn signal path -->
+                        <path id="sig-main-path" d="M0,210 C90,195 150,185 220,215 C300,245 360,165 440,180 C500,190 520,120 560,125 C610,132 630,275 690,260 C770,240 850,185 1000,170" fill="none" stroke="url(#line-grad)" stroke-width="2.5" stroke-linecap="round" style="opacity:0.35;"></path>
+
+                        <!-- Landmark Nodes -->
+                        <circle cx="560" cy="125" fill="#070708" stroke="#50d8e9" stroke-width="2" r="4.5"></circle>
+                        <circle cx="690" cy="260" fill="#070708" stroke="#ffb689" stroke-width="2" r="4.5"></circle>
+                        <text fill="#50d8e9" font-family="JetBrains Mono, monospace" font-size="11" x="572" y="116">STABILITY_BONUS_ACTIVE</text>
+                        <text fill="#ffb689" font-family="JetBrains Mono, monospace" font-size="11" x="702" y="274">UNDER_AUDIT // ESCALATE_REVIEW</text>
+
+                        <!-- Interactive Scrub Crosshair & Dot -->
+                        <line id="sig-crosshair" x1="0" y1="30" x2="0" y2="370" stroke="rgba(255,255,255,0.22)" stroke-width="1" stroke-dasharray="3 3" opacity="0"></line>
+                        <circle id="sig-dot-glow" cx="0" cy="0" r="10" fill="#50d8e9" opacity="0"></circle>
+                        <circle id="sig-dot" cx="0" cy="0" r="4.5" fill="#070708" stroke="#50d8e9" stroke-width="2.2" opacity="0"></circle>
+                    </svg>
+                </div>
+                <div class="absolute bottom-6 left-8 right-8 flex justify-between items-end font-mono-data pointer-events-none">
+                    <div class="text-[9px] text-custom-text-muted/80 leading-relaxed">
+                        REGULATORY_STATES: NORMAL → STRICT → UNDER_AUDIT<br>
+                        HORIZON: 100 STEPS // DETERMINISTIC SEEDING SUPPORTED
+                    </div>
+                    <div class="flex gap-2 items-center text-[10px] text-on-surface uppercase tracking-widest">
+                        <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+                        <span class="text-primary">Guardrails On</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 6. Empirical Benchmarks & Live Step Log Inspector -->
+<section id="benchmarks" class="px-margin-safe border-t border-custom-divider flex items-center relative py-[130px]">
+    <div class="max-w-[1516px] w-full mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-center">
+        <!-- Left Interactive Hub: Real Eval Results + Step Log Inspector -->
+        <div class="relative min-h-[600px] w-full order-2 lg:order-1">
+            <div class="bg-[#0a0a0b] border border-white/[0.06] rounded-xl overflow-hidden flex flex-col min-h-[600px]">
+                <!-- Top: Benchmark Explorer from eval_results.json -->
+                <div class="p-lg border-b border-white/[0.04] bg-[#080809]">
+                    <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+                        <div>
+                            <span class="text-[10px] font-mono-data text-secondary uppercase tracking-[0.2em]">EMPIRICAL_BENCHMARKS // 20 EPISODES</span>
+                            <div class="text-[11px] font-mono-data text-custom-text-muted/60 mt-1">Source: results/eval_results.json</div>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button data-bench="easy" class="bench-tab px-3 py-1 rounded text-[10px] font-mono-data uppercase border border-primary/50 bg-primary/15 text-primary">Easy</button>
+                            <button data-bench="medium" class="bench-tab px-3 py-1 rounded text-[10px] font-mono-data uppercase border border-white/10 text-custom-text-muted hover:text-white">Medium</button>
+                            <button data-bench="hard" class="bench-tab px-3 py-1 rounded text-[10px] font-mono-data uppercase border border-white/10 text-custom-text-muted hover:text-white">Hard</button>
+                        </div>
+                    </div>
+                    <div id="benchmark-bars" class="space-y-2.5 font-mono-data text-xs">
+                        <div class="text-custom-text-muted">Loading benchmark data...</div>
+                    </div>
+                </div>
+
+                <!-- Bottom: Step Trace Preview CTA -->
+                <div id="logs" class="flex-1 p-lg flex flex-col justify-between bg-[#0a0a0b]">
+                    <div class="flex justify-between items-center mb-3">
+                        <div class="text-mono-data text-[10px] text-secondary uppercase font-bold tracking-[0.2em]">Step Trace Preview (.jsonl)</div>
+                        <a href="/sandbox#logs" class="text-[10px] font-mono-data text-primary hover:underline">Open Full Log Inspector →</a>
+                    </div>
+                    <div id="step-log-table" class="border border-white/[0.05] rounded bg-[#070708] p-3 font-mono-data text-[11px] space-y-1.5">
+                        <div class="text-custom-text-muted/60">Loading sample trace...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Explanation -->
+        <div class="order-1 lg:order-2">
+            <h2 class="font-h2 text-h1 text-on-surface mb-lg">Benchmark every policy across difficulty tiers</h2>
+            <p class="font-body-lg text-[19px] text-custom-text-muted leading-relaxed mb-6">Compare handcrafted heuristics against deep RL (PPO) and fine-tuned language models (GRPO). Toggle difficulty tiers on the left to inspect mean episodic rewards and drill straight into raw per-step JSONL telemetry.</p>
+            <div class="space-y-3 font-mono-data text-xs text-custom-text-muted">
+                <div class="flex items-center gap-3 p-3 rounded border border-custom-divider bg-[#0b0c0e]">
+                    <span class="text-secondary font-bold">EASY (+107.5)</span>
+                    <span>PPO Teacher outperforms Random (+62.0) and No-Op (+41.0).</span>
+                </div>
+                <div class="flex items-center gap-3 p-3 rounded border border-custom-divider bg-[#0b0c0e]">
+                    <span class="text-[#C4FF44] font-bold">MEDIUM (+4.39)</span>
+                    <span>GRPO Student is the only evaluated policy with positive reward.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 7. Live Difficulty Curricula & Pipeline Timeline -->
+<section id="tiers" class="px-margin-safe border-t border-custom-divider flex flex-col justify-center relative overflow-hidden pb-[120px] pt-20">
+    <div class="max-w-[1516px] w-full mx-auto relative pt-8">
+        <div class="flex flex-wrap justify-between items-end mb-10 gap-4">
+            <div>
+                <div class="font-mono-data text-[10px] text-secondary uppercase tracking-[0.2em] mb-2">CURRICULUM_TOPOLOGY // LIVE_SYNC</div>
+                <h2 class="font-h2 text-h2 text-on-surface">Click any tier to switch the live simulator</h2>
+            </div>
+            <div id="tiers-live-pill" class="font-mono-data text-[11px] px-3 py-1.5 rounded border border-white/10 bg-[#0b0c0e] text-secondary">
+                ACTIVE SESSION: EASY · STEP 0 / 100
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Node 1: EASY -->
+            <div data-tier-card="easy" class="tier-card group relative flex flex-col items-start text-left cursor-pointer rounded-xl p-5 border border-white/[0.06] bg-[#0a0a0c]/80 hover:border-primary/40 hover:bg-[#0e0f13] transition-all">
+                <div class="mb-5 relative h-6 w-full flex items-center">
+                    <div id="tier-marker-easy" class="shrink-0 w-3 h-3 border border-primary bg-primary/25 rotate-45 z-10 shadow-[0_0_14px_rgba(190,194,255,0.5)] transition-all duration-300"></div>
+                    <div class="flex-1 h-px bg-white/10 ml-3 relative overflow-hidden">
+                        <div class="absolute inset-y-0 left-0 w-0 group-hover:w-full bg-primary transition-all duration-500 ease-out"></div>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center w-full mb-1.5">
+                    <span class="font-mono-data text-[10px] text-primary uppercase tracking-widest">Tier: EASY</span>
+                    <span id="tier-status-easy" class="font-mono-data text-[9px] text-primary uppercase">ACTIVE</span>
+                </div>
+                <h3 class="font-h4 text-on-surface mb-xs">1.0× Incident Baseline</h3>
+                <p class="font-body-md text-custom-text-muted text-sm mb-5">1% audit probability, 150 review capacity, 0% experimental start, 0.1× ops fatigue cost.</p>
+
+                <div class="pt-4 border-t border-white/[0.06] w-full mt-auto">
+                    <svg class="w-full h-7 mb-2.5 overflow-visible" preserveAspectRatio="none" viewBox="0 0 120 24">
+                        <path d="M0,21 C18,19 30,22 45,15 C60,8 78,12 95,6 C105,3 114,3 120,2" fill="none" stroke="#bec2ff" stroke-dasharray="2 3" stroke-width="1" opacity="0.25"></path>
+                        <path id="tier-spark-easy" d="M0,21 C18,19 30,22 45,15 C60,8 78,12 95,6 C105,3 114,3 120,2" fill="none" stroke="#bec2ff" stroke-width="1.6" stroke-linecap="round" opacity="0.85"></path>
+                    </svg>
+                    <div class="flex justify-between items-center font-mono-data text-[10px]">
+                        <span id="tier-score-easy" class="text-secondary">PPO BEST: +107.50</span>
+                        <span class="text-primary/80 group-hover:text-primary transition-colors">Activate →</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Node 2: MEDIUM -->
+            <div data-tier-card="medium" class="tier-card group relative flex flex-col items-start text-left cursor-pointer rounded-xl p-5 border border-white/[0.06] bg-[#0a0a0c]/80 hover:border-secondary/40 hover:bg-[#0e0f13] transition-all">
+                <div class="mb-5 relative h-6 w-full flex items-center">
+                    <div id="tier-marker-medium" class="shrink-0 w-2.5 h-2.5 border border-secondary bg-secondary/20 z-10 transition-all duration-300"></div>
+                    <div class="flex-1 h-px bg-white/10 ml-3 relative overflow-hidden">
+                        <div class="absolute inset-y-0 left-0 w-0 group-hover:w-full bg-secondary transition-all duration-500 ease-out"></div>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center w-full mb-1.5">
+                    <span class="font-mono-data text-[10px] text-secondary uppercase tracking-widest">Tier: MEDIUM</span>
+                    <span id="tier-status-medium" class="font-mono-data text-[9px] text-custom-text-muted/60 uppercase">STANDBY</span>
+                </div>
+                <h3 class="font-h4 text-on-surface mb-xs">1.5× Drift &amp; 3.0× Penalty</h3>
+                <p class="font-body-md text-custom-text-muted text-sm mb-5">5% audit probability, 120 review capacity, 20% experimental models, punishes passivity.</p>
+
+                <div class="pt-4 border-t border-white/[0.06] w-full mt-auto">
+                    <div id="tier-bars-medium" class="flex items-end gap-1.5 h-7 mb-2.5">
+                        <div class="w-3 bg-white/15 rounded-t h-2 group-hover:h-2.5 transition-all duration-300"></div>
+                        <div class="w-3 bg-white/15 rounded-t h-3 group-hover:h-3.5 transition-all duration-300"></div>
+                        <div class="w-3 bg-primary/45 rounded-t h-3.5 group-hover:h-4 transition-all duration-300"></div>
+                        <div class="w-3 bg-[#C4FF44]/85 rounded-t h-6 group-hover:h-7 transition-all duration-300"></div>
+                        <span class="ml-auto font-mono-data text-[8px] text-[#C4FF44]/85 self-center uppercase">Only Positive</span>
+                    </div>
+                    <div class="flex justify-between items-center font-mono-data text-[10px]">
+                        <span id="tier-score-medium" class="text-[#C4FF44]">GRPO BEST: +4.39</span>
+                        <span class="text-secondary/80 group-hover:text-secondary transition-colors">Activate →</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Node 3: HARD -->
+            <div data-tier-card="hard" class="tier-card group relative flex flex-col items-start text-left cursor-pointer rounded-xl p-5 border border-white/[0.06] bg-[#0a0a0c]/80 hover:border-tertiary/40 hover:bg-[#0e0f13] transition-all">
+                <div class="mb-5 relative h-6 w-full flex items-center">
+                    <div id="tier-marker-hard" class="shrink-0 w-2.5 h-2.5 border border-tertiary bg-tertiary/20 z-10 transition-all duration-300"></div>
+                    <div class="flex-1 h-px bg-white/10 ml-3 relative overflow-hidden">
+                        <div class="absolute inset-y-0 left-0 w-0 group-hover:w-full bg-tertiary transition-all duration-500 ease-out"></div>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center w-full mb-1.5">
+                    <span class="font-mono-data text-[10px] text-tertiary uppercase tracking-widest">Tier: HARD</span>
+                    <span id="tier-status-hard" class="font-mono-data text-[9px] text-custom-text-muted/60 uppercase">STANDBY</span>
+                </div>
+                <h3 class="font-h4 text-on-surface mb-xs">2.5× Stress Regime</h3>
+                <p class="font-body-md text-custom-text-muted text-sm mb-5">10% audit probability, 80 review capacity, 50% experimental start, 1.0× full ops cost.</p>
+
+                <div class="pt-4 border-t border-white/[0.06] w-full mt-auto">
+                    <div class="h-7 flex flex-col justify-center mb-2.5">
+                        <div class="flex justify-between font-mono-data text-[8px] text-tertiary/85 mb-1">
+                            <span>STRESS_LOAD</span><span>2.5× / 10% AUDIT</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-white/5 rounded overflow-hidden">
+                            <div id="tier-stress-fill" class="h-full bg-tertiary/80 w-[78%] group-hover:w-[92%] transition-all duration-500"></div>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center font-mono-data text-[10px]">
+                        <span id="tier-score-hard" class="text-custom-text-muted">GRPO BEST: −24.96</span>
+                        <span class="text-tertiary/80 group-hover:text-tertiary transition-colors">Activate →</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Node 4: LIVE OPENENV LOOP -->
+            <div id="tier-live-loop-card" class="tier-card group relative flex flex-col items-start text-left cursor-pointer rounded-xl p-5 border border-white/[0.06] bg-[#0a0a0c]/80 hover:border-secondary/40 hover:bg-[#0e0f13] transition-all">
+                <div class="mb-5 relative h-6 w-full flex items-center">
+                    <div class="shrink-0 w-2.5 h-2.5 border border-secondary bg-secondary/40 z-10 shadow-[0_0_10px_rgba(80,216,233,0.45)]"></div>
+                    <div class="flex-1 h-px bg-white/10 ml-3 relative overflow-hidden">
+                        <div class="absolute inset-y-0 left-0 w-0 group-hover:w-full bg-secondary transition-all duration-500 ease-out"></div>
+                    </div>
+                </div>
+                <div class="flex justify-between items-center w-full mb-1.5">
+                    <span class="font-mono-data text-[10px] text-secondary uppercase tracking-widest">Loop: OPENENV</span>
+                    <span id="tier-loop-badge" class="font-mono-data text-[9px] text-secondary uppercase">READY</span>
+                </div>
+                <h3 class="font-h4 text-on-surface mb-xs">Interactive Sandbox</h3>
+                <p class="font-body-md text-custom-text-muted text-sm mb-5">Launch the full <code class="text-primary">GovernanceEnv</code> workbench with custom sliders, policies, and step logs.</p>
+
+                <div class="pt-4 border-t border-white/[0.06] w-full mt-auto">
+                    <div id="tier-eq-bars" class="flex items-end gap-1 h-7 mb-2.5">
+                        <div class="shrink-0 w-1.5 bg-secondary/75 rounded-t h-3 transition-all duration-300"></div>
+                        <div class="shrink-0 w-1.5 bg-primary/75 rounded-t h-5 transition-all duration-300"></div>
+                        <div class="shrink-0 w-1.5 bg-[#C4FF44]/75 rounded-t h-4 transition-all duration-300"></div>
+                        <div class="shrink-0 w-1.5 bg-tertiary/75 rounded-t h-2 transition-all duration-300"></div>
+                        <div class="shrink-0 w-1.5 bg-secondary/75 rounded-t h-6 transition-all duration-300"></div>
+                        <span id="tier-loop-metrics" class="ml-auto font-mono-data text-[9px] text-on-surface/85 self-center">R +0.00 · INC 0.000</span>
+                    </div>
+                    <div class="flex justify-between items-center font-mono-data text-[10px]">
+                        <span id="tier-loop-step" class="text-primary">100 STEPS / EP</span>
+                        <span class="text-secondary group-hover:underline">Open Sandbox →</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 8. Key Benchmark Findings (High-Contrast Feature Cards) -->
+<section class="px-margin-safe border-t border-custom-divider flex items-center bg-[#050505] py-28">
+    <div class="max-w-[1516px] w-full mx-auto grid grid-cols-1 lg:grid-cols-5 gap-lg">
+        <div class="lg:col-span-3 bg-[#D1EBEB] rounded-2xl p-xl flex flex-col justify-between min-h-[380px]">
+            <p class="font-h2 text-h2 text-black leading-tight max-w-2xl">PPO Teacher mastered high canary allocations balanced with precise safety filter toggling—reaching +107.5 mean reward on Easy.</p>
+            <div>
+                <div class="font-bold text-black font-body-lg">Stage 1 · Stable-Baselines3 PPO</div>
+                <div class="text-black/70 font-body-md">Outperforms Random (+62.0) and No-Op (+41.0) over 20 benchmark episodes</div>
+            </div>
+        </div>
+        <div class="lg:col-span-2 bg-[#C4FF44] rounded-2xl p-xl flex flex-col justify-between min-h-[380px]">
+            <p class="font-h3 text-h3 text-black leading-tight">GRPO Student (+4.39) was the only evaluated policy to sustain positive net reward on Medium difficulty.</p>
+            <div>
+                <div class="font-bold text-black font-body-lg">Stage 2 · Qwen2.5-0.5B-Instruct (TRL)</div>
+                <div class="text-black/70 font-body-md">Distilled from offline PPO decision trajectories</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 9. Final CTA -->
+<section class="px-margin-safe border-t border-custom-divider flex flex-col justify-center items-center text-center py-[110px]">
+    <div class="max-w-2xl">
+        <h2 class="font-h1 text-4xl md:text-hero-headline text-on-surface mb-lg"><div>Ship safer models.</div><div>Govern with less noise.</div></h2>
+        <div class="flex flex-wrap justify-center gap-md">
+            <a href="/sandbox" class="bg-white text-black px-xl py-md rounded font-body-lg font-bold hover:bg-white/90 transition-colors">Open Sandbox</a>
+            <a href="/sandbox#logs" class="bg-transparent border border-custom-divider text-on-surface px-xl py-md rounded font-body-lg hover:bg-[#1a1b1d] transition-colors">Inspect Step Logs</a>
+        </div>
+    </div>
+</section>
+
+<!-- 10. Footer -->
+<footer class="bg-[#070708] border-t border-[#232426] px-margin-safe pt-20 pb-12">
+    <div class="max-w-[1516px] mx-auto">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-xl mb-20">
+            <div class="flex flex-col gap-md">
+                <h4 class="text-[#F0F1F2] font-h4 text-sm font-semibold tracking-wider uppercase mb-2">Environment</h4>
+                <nav class="flex flex-col gap-sm">
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#sandbox">Live Sandbox</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#architecture">30-Dim State</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#signals">Reward Engine</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#tiers">Difficulty Tiers</a>
+                </nav>
+            </div>
+            <div class="flex flex-col gap-md">
+                <h4 class="text-[#F0F1F2] font-h4 text-sm font-semibold tracking-wider uppercase mb-2">Training</h4>
+                <nav class="flex flex-col gap-sm">
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#architecture">PPO Teacher</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#architecture">Trajectories</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#architecture">GRPO Student</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#benchmarks">Evaluations</a>
+                </nav>
+            </div>
+            <div class="flex flex-col gap-md">
+                <h4 class="text-[#F0F1F2] font-h4 text-sm font-semibold tracking-wider uppercase mb-2">Policies</h4>
+                <nav class="flex flex-col gap-sm">
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#sandbox">No-Op</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#sandbox">Conservative</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#sandbox">Aggressive Ramp</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#sandbox">Rollback</a>
+                </nav>
+            </div>
+            <div class="flex flex-col gap-md">
+                <h4 class="text-[#F0F1F2] font-h4 text-sm font-semibold tracking-wider uppercase mb-2">Telemetry</h4>
+                <nav class="flex flex-col gap-sm">
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#logs">Step Logs</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#benchmarks">Reward Matrix</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="/api/results">JSON Results</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="/api/health">API Health</a>
+                </nav>
+            </div>
+            <div class="flex flex-col gap-md">
+                <h4 class="text-[#F0F1F2] font-h4 text-sm font-semibold tracking-wider uppercase mb-2">Guardrails</h4>
+                <nav class="flex flex-col gap-sm">
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#signals">Starvation Check</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#signals">Schema Strikes</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="#signals">Audit Triggers</a>
+                </nav>
+            </div>
+            <div class="flex flex-col gap-md">
+                <h4 class="text-[#F0F1F2] font-h4 text-sm font-semibold tracking-wider uppercase mb-2">Artifacts</h4>
+                <nav class="flex flex-col gap-sm">
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="/results/baseline_vs_trained.png">Comparison Plot</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="/results/ppo_reward_curve_easy.png">PPO Easy Curve</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="/results/ppo_reward_curve_medium.png">PPO Medium Curve</a>
+                    <a class="text-[#9A9DA3] hover:text-white transition-colors text-sm" href="/results/ppo_reward_curve_hard.png">PPO Hard Curve</a>
+                </nav>
+            </div>
+        </div>
+
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center pt-12 border-t border-white/[0.04]">
+            <div class="flex items-center gap-sm mb-6 md:mb-0">
+                <div class="w-[28px] h-[28px] rounded-full border border-white flex items-center justify-center text-white font-h3 font-bold text-sm">S</div>
+                <span class="font-mono-data text-[10px] text-[#9A9DA3] tracking-[0.2em] uppercase ml-2">Stratum · Built by Yug Patel</span>
+            </div>
+            <div class="flex gap-lg items-center">
+                <span class="text-[10px] font-mono-data text-[#9A9DA3]/60 uppercase tracking-widest">System Status: Optimal</span>
+                <div class="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_8px_rgba(80,216,233,0.5)]"></div>
+            </div>
+        </div>
+    </div>
+</footer>
+</main>
+
+<script>
+(() => {
+    let sessionId = null;
+    let currentDifficulty = "easy";
+    let evalResults = {};
+    let currentBenchTier = "easy";
+    let busy = false;
+
+    const $ = (id) => document.getElementById(id);
+
+    function setDiffActive(diff) {
+        currentDifficulty = diff;
+        document.querySelectorAll(".diff-btn").forEach((btn) => {
+            const active = btn.dataset.diff === diff;
+            btn.className = active
+                ? "diff-btn flex-1 py-1.5 text-[10px] font-mono-data uppercase tracking-wider rounded border border-primary/50 bg-primary/15 text-primary"
+                : "diff-btn flex-1 py-1.5 text-[10px] font-mono-data uppercase tracking-wider rounded border border-white/10 text-custom-text-muted hover:text-white";
+        });
+    }
+
+    function buildSparkline(values, minFloor = null) {
+        if (!values || values.length < 2) return "M0,15 L100,15";
+        const minV = minFloor !== null ? Math.min(minFloor, ...values) : Math.min(...values);
+        const maxV = Math.max(...values);
+        const span = Math.max(0.0001, maxV - minV);
+        return values.map((v, i) => {
+            const x = (i / (values.length - 1)) * 100;
+            const y = 18 - ((v - minV) / span) * 15;
+            return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+    }
+
+    let chartCache = { pts: [], rPts: [], history: [] };
+    let isChartHovered = false;
+
+    function smoothPath(pts) {
+        if (!pts || pts.length === 0) return "";
+        if (pts.length === 1) return `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+        if (pts.length === 2) {
+            return `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)} L${pts[1][0].toFixed(1)},${pts[1][1].toFixed(1)}`;
+        }
+        let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+            const p0 = pts[i === 0 ? i : i - 1];
+            const p1 = pts[i];
+            const p2 = pts[i + 1];
+            const p3 = pts[i + 2 < pts.length ? i + 2 : i + 1];
+            const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+            const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+            const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+            const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+            d += ` C${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+        }
+        return d;
+    }
+
+    function animateChartDraw(animate = true) {
+        const rewardLine = $("reward-line-path");
+        const rewardArea = $("reward-area-path");
+        const riskLine = $("risk-line-path");
+        if (!rewardLine || typeof rewardLine.getTotalLength !== "function") return;
+        const len = rewardLine.getTotalLength() || 1000;
+        if (animate) {
+            rewardLine.style.transition = "none";
+            rewardLine.style.strokeDasharray = `${len}`;
+            rewardLine.style.strokeDashoffset = `${len}`;
+            rewardLine.style.opacity = "1";
+            rewardLine.getBoundingClientRect();
+            rewardLine.style.transition = "stroke-dashoffset 750ms cubic-bezier(0.22, 1, 0.36, 1), opacity 250ms ease";
+            rewardLine.style.strokeDashoffset = "0";
+            rewardArea.style.opacity = "1";
+            riskLine.style.opacity = "0.85";
+        } else {
+            rewardLine.style.transition = "opacity 350ms ease";
+            rewardLine.style.strokeDasharray = "none";
+            rewardLine.style.strokeDashoffset = "0";
+            rewardLine.style.opacity = isChartHovered ? "1" : "0.4";
+            rewardArea.style.opacity = isChartHovered ? "1" : "0.28";
+            riskLine.style.opacity = isChartHovered ? "0.85" : "0.28";
+        }
+    }
+
+    function updateChart(history) {
+        const rewardLine = $("reward-line-path");
+        const rewardGhost = $("reward-ghost-path");
+        const rewardArea = $("reward-area-path");
+        const riskLine = $("risk-line-path");
+        const headDot = $("reward-head-dot");
+        const headGlow = $("reward-head-glow");
+        const callout = $("chart-callout");
+        const calloutText = $("chart-callout-text");
+
+        if (!history || history.length <= 1) {
+            chartCache = { pts: [], rPts: [], history: history || [] };
+            rewardLine.setAttribute("d", "M15,150 L985,150");
+            rewardGhost.setAttribute("d", "M15,150 L985,150");
+            rewardArea.setAttribute("d", "M15,150 L985,150 L985,300 L15,300 Z");
+            riskLine.setAttribute("d", "M15,255 L985,255");
+            headDot.setAttribute("cx", "15");
+            headDot.setAttribute("cy", "150");
+            headGlow.setAttribute("cx", "15");
+            headGlow.setAttribute("cy", "150");
+            callout.setAttribute("transform", "translate(28, 138)");
+            calloutText.textContent = "STEP_00 // READY";
+            $("chart-y-max").textContent = "+10";
+            $("chart-y-mid").textContent = "0";
+            $("chart-y-min").textContent = "-10";
+            $("axis-mid").textContent = "STEP_50";
+            $("axis-end").textContent = "STEP_100";
+            $("spark-reward").setAttribute("d", "M0,15 L100,15");
+            $("spark-csat").setAttribute("d", "M0,16 L100,16");
+            animateChartDraw(false);
+            return;
+        }
+
+        const vals = history.map((h) => h.total_reward);
+        const minV = Math.min(-2, ...vals);
+        const maxV = Math.max(5, ...vals);
+        const span = Math.max(1, maxV - minV);
+
+        $("chart-y-max").textContent = (maxV >= 0 ? "+" : "") + maxV.toFixed(0);
+        $("chart-y-mid").textContent = ((maxV + minV) / 2).toFixed(0);
+        $("chart-y-min").textContent = minV.toFixed(0);
+
+        const lastStep = history[history.length - 1].step;
+        $("axis-mid").textContent = `STEP_${String(Math.floor(lastStep / 2)).padStart(2, "0")}`;
+        $("axis-end").textContent = `STEP_${String(lastStep).padStart(2, "0")}`;
+
+        const n = history.length;
+        const pts = history.map((h, i) => {
+            const x = (i / (n - 1)) * 970 + 15;
+            const y = 275 - ((h.total_reward - minV) / span) * 240;
+            return [x, y];
+        });
+
+        const d = smoothPath(pts);
+        rewardLine.setAttribute("d", d);
+        rewardGhost.setAttribute("d", d);
+        const last = pts[pts.length - 1];
+        rewardArea.setAttribute("d", `${d} L${last[0].toFixed(1)},300 L${pts[0][0].toFixed(1)},300 Z`);
+        headDot.setAttribute("cx", last[0].toFixed(1));
+        headDot.setAttribute("cy", last[1].toFixed(1));
+        headGlow.setAttribute("cx", last[0].toFixed(1));
+        headGlow.setAttribute("cy", last[1].toFixed(1));
+
+        const calloutX = Math.min(820, Math.max(20, last[0] - 115));
+        const calloutY = Math.max(24, last[1] - 14);
+        callout.setAttribute("transform", `translate(${calloutX.toFixed(1)}, ${calloutY.toFixed(1)})`);
+        const latestReward = history[history.length - 1].total_reward;
+        calloutText.textContent = `R_TOTAL ${latestReward >= 0 ? "+" : ""}${latestReward.toFixed(2)}`;
+
+        const rPts = history.map((h, i) => {
+            const x = (i / (n - 1)) * 970 + 15;
+            const risk = Math.min(1, h.incident_rate * 4 + h.fairness_drift);
+            const y = 285 - risk * 230;
+            return [x, y];
+        });
+        riskLine.setAttribute("d", smoothPath(rPts));
+
+        chartCache = { pts, rPts, history };
+        animateChartDraw(isChartHovered);
+
+        $("spark-reward").setAttribute("d", buildSparkline(history.map((h) => h.total_reward)));
+        $("spark-csat").setAttribute("d", buildSparkline(history.map((h) => h.csat), 0));
+    }
+
+    function renderState(data) {
+        sessionId = data.session_id;
+        const t = data.telemetry;
+        const rb = data.reward_breakdown;
+
+        if ($("step-counter")) $("step-counter").textContent = `STEP ${data.step_index} / 100 · ${data.difficulty.toUpperCase()}`;
+        if ($("metric-total-reward")) {
+            $("metric-total-reward").textContent = data.total_reward.toFixed(2);
+            $("metric-total-reward").className = `text-[22px] font-mono-data leading-none ${data.total_reward >= 0 ? "text-on-surface/90" : "text-error"}`;
+        }
+        const sign = data.last_reward >= 0 ? "+" : "";
+        if ($("metric-last-reward")) $("metric-last-reward").textContent = `${sign}${data.last_reward.toFixed(2)}`;
+        if ($("metric-canary")) $("metric-canary").textContent = `${Math.round(t.canary_fraction * 100)}%`;
+        if ($("metric-filter")) $("metric-filter").textContent = `FILTER L${t.safety_filter_level}`;
+        if ($("metric-csat")) $("metric-csat").textContent = t.avg_csat.toFixed(3);
+        if ($("metric-incidents")) $("metric-incidents").textContent = `INC ${t.incident_rate.toFixed(3)}`;
+
+        const mode = (t.regulatory_mode || "normal").toUpperCase();
+        if ($("signal-reg-mode")) {
+            $("signal-reg-mode").textContent = mode;
+            const isAudit = mode === "UNDER_AUDIT", isStrict = mode === "STRICT";
+            $("signal-reg-mode").className = `text-[10px] font-mono-data uppercase ${isAudit ? "text-error" : isStrict ? "text-tertiary" : "text-secondary"}`;
+            $("reg-dot").className = `w-1.5 h-1.5 rounded-full ${isAudit ? "bg-error" : isStrict ? "bg-tertiary" : "bg-secondary"}`;
+        }
+        if ($("signal-fairness")) {
+            $("signal-fairness").textContent = `${t.fairness_alert ? "ALERT" : "OK"} // ${t.fairness_drift.toFixed(3)}`;
+            $("signal-fairness").className = `text-[10px] font-mono-data ${t.fairness_alert ? "text-error" : "text-secondary"}`;
+            $("fair-dot").className = `w-1.5 h-1.5 rounded-full ${t.fairness_alert ? "bg-error" : "bg-secondary"}`;
+        }
+
+        const logEl = $("live-decision-log");
+        if (logEl) {
+            const recent = [...data.history].reverse().slice(0, 3);
+            logEl.innerHTML = recent.map((h, i) => {
+                const dotColor = h.done ? "bg-error" : i === 0 ? "bg-secondary" : "bg-white/30";
+                const rSign = h.reward >= 0 ? "+" : "";
+                return `<div class="relative pl-5">
+                    <div class="absolute left-[3.5px] top-1.5 w-[4px] h-[4px] rounded-full ${dotColor}"></div>
+                    <div class="text-[9px] text-custom-text-muted/45 uppercase mb-0.5">STEP_${String(h.step).padStart(3, "0")} · ${rSign}${h.reward.toFixed(2)}</div>
+                    <div class="text-[10px] text-on-surface/80">${h.action.toUpperCase()} // CANARY ${Math.round(h.canary_fraction * 100)}%</div>
+                </div>`;
+            }).join("");
+        }
+
+        updateChart(data.history);
+        syncTiersLive(data);
+    }
+
+    function syncTiersLive(data) {
+        const diff = data.difficulty;
+        const pill = $("tiers-live-pill");
+        if (pill) {
+            const sign = data.total_reward >= 0 ? "+" : "";
+            pill.textContent = `ACTIVE SESSION: ${diff.toUpperCase()} · STEP ${data.step_index} / 100 · R ${sign}${data.total_reward.toFixed(2)}`;
+        }
+        ["easy", "medium", "hard"].forEach((d) => {
+            const marker = $(`tier-marker-${d}`);
+            const status = $(`tier-status-${d}`);
+            const active = d === diff;
+            if (marker) {
+                marker.className = active
+                    ? "shrink-0 w-3 h-3 border border-primary bg-primary/25 rotate-45 z-10 shadow-[0_0_15px_rgba(190,194,255,0.55)] transition-all duration-300"
+                    : "shrink-0 w-2.5 h-2.5 border border-white/25 bg-background z-10 transition-all duration-300";
+            }
+            if (status) {
+                status.textContent = active ? "ACTIVE" : "STANDBY";
+                status.className = active
+                    ? "font-mono-data text-[9px] text-primary uppercase"
+                    : "font-mono-data text-[9px] text-custom-text-muted/60 uppercase";
+            }
+        });
+
+        const loopStep = $("tier-loop-step");
+        const loopMetrics = $("tier-loop-metrics");
+        const eqBars = $("tier-eq-bars");
+        if (loopStep) loopStep.textContent = `STEP ${data.step_index} / 100`;
+        if (loopMetrics) {
+            const s = data.total_reward >= 0 ? "+" : "";
+            loopMetrics.textContent = `R ${s}${data.total_reward.toFixed(2)} · INC ${data.telemetry.incident_rate.toFixed(3)}`;
+        }
+        if (eqBars && data.reward_breakdown) {
+            const rb = data.reward_breakdown;
+            const heights = [
+                Math.min(26, Math.max(6, Math.abs(rb.business_score) * 10)),
+                Math.min(26, Math.max(6, 18 - Math.abs(rb.safety_score) * 3)),
+                Math.min(26, Math.max(6, 16 - Math.abs(rb.fairness_score) * 20)),
+                Math.min(26, Math.max(6, 18 - Math.abs(rb.compliance_score) * 4)),
+                Math.min(26, Math.max(6, 20 - Math.abs(rb.cost_score) * 8)),
+            ];
+            Array.from(eqBars.querySelectorAll("div")).forEach((bar, i) => {
+                if (heights[i] !== undefined) bar.style.height = `${heights[i].toFixed(0)}px`;
+            });
+        }
+    }
+
+    async function resetSession(difficulty = currentDifficulty) {
+        if (busy) return;
+        busy = true;
+        try {
+            setDiffActive(difficulty);
+            const res = await fetch("/api/session/reset", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ session_id: sessionId, difficulty, seed: Math.floor(Math.random() * 1000) + 1 }),
+            });
+            const data = await res.json();
+            renderState(data);
+        } finally {
+            busy = false;
+        }
+    }
+
+    async function stepSession(payload) {
+        if (busy || !sessionId) return;
+        busy = true;
+        try {
+            const res = await fetch("/api/session/step", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ session_id: sessionId, ...payload }),
+            });
+            const data = await res.json();
+            renderState(data);
+        } finally {
+            busy = false;
+        }
+    }
+
+    function renderBenchmarks(tier) {
+        currentBenchTier = tier;
+        document.querySelectorAll(".bench-tab").forEach((btn) => {
+            const active = btn.dataset.bench === tier;
+            btn.className = active
+                ? "bench-tab px-3 py-1 rounded text-[10px] font-mono-data uppercase border border-primary/50 bg-primary/15 text-primary"
+                : "bench-tab px-3 py-1 rounded text-[10px] font-mono-data uppercase border border-white/10 text-custom-text-muted hover:text-white";
+        });
+
+        const tierData = evalResults[tier] || {};
+        const agents = [
+            { key: "ppo", label: "PPO (Teacher)" },
+            { key: "grpo", label: "GRPO (Student)" },
+            { key: "random", label: "Random" },
+            { key: "no_op", label: "No-Op" },
+            { key: "conservative", label: "Conservative" },
+            { key: "reactive", label: "Reactive" },
+        ];
+        const maxAbs = Math.max(10, ...agents.map((a) => Math.abs(Number(tierData[a.key] || 0))));
+
+        $("benchmark-bars").innerHTML = agents.map((a) => {
+            const val = tierData[a.key];
+            if (val === undefined || val === null) return "";
+            const num = Number(val);
+            const pct = Math.min(100, Math.max(4, (Math.abs(num) / maxAbs) * 100));
+            const pos = num >= 0;
+            const barColor = a.key === "ppo" ? "bg-primary" : a.key === "grpo" ? "bg-[#C4FF44]" : pos ? "bg-secondary" : "bg-error/70";
+            return `<div>
+                <div class="flex justify-between text-[11px] mb-1">
+                    <span class="text-on-surface/90">${a.label}</span>
+                    <span class="${pos ? "text-secondary" : "text-error"}">${num >= 0 ? "+" : ""}${num.toFixed(2)}</span>
+                </div>
+                <div class="w-full h-1.5 bg-white/[0.05] rounded overflow-hidden">
+                    <div class="h-full ${barColor} rounded" style="width: ${pct.toFixed(1)}%"></div>
+                </div>
+            </div>`;
+        }).join("");
+    }
+
+    async function loadBenchmarks() {
+        const res = await fetch("/api/results");
+        evalResults = await res.json();
+        renderBenchmarks(currentBenchTier);
+
+        if (evalResults.easy?.ppo !== undefined) {
+            $("tier-score-easy").textContent = `PPO BEST: +${Number(evalResults.easy.ppo).toFixed(2)}`;
+        }
+        if (evalResults.medium?.grpo !== undefined) {
+            $("tier-score-medium").textContent = `GRPO BEST: +${Number(evalResults.medium.grpo).toFixed(2)}`;
+        }
+        if (evalResults.hard?.grpo !== undefined) {
+            $("tier-score-hard").textContent = `GRPO BEST: ${Number(evalResults.hard.grpo).toFixed(2)}`;
+        }
+    }
+
+    async function loadLogFiles() {
+        const res = await fetch("/api/logs");
+        const data = await res.json();
+        if (data.files && data.files.length > 0) {
+            const ppoFile = data.files.find((f) => f.includes("ppo_easy")) || data.files[0];
+            await loadLogPreview(ppoFile);
+        }
+    }
+
+    async function loadLogPreview(filename) {
+        if (!filename) return;
+        const res = await fetch(`/api/logs/${encodeURIComponent(filename)}?limit=6`);
+        const data = await res.json();
+        const container = $("step-log-table");
+        if (!data.entries || data.entries.length === 0) {
+            container.innerHTML = `<div class="text-custom-text-muted">(empty log)</div>`;
+            return;
+        }
+        container.innerHTML = data.entries.map((e) => {
+            const rew = e.reward?.total ?? 0;
+            const inc = e.obs?.incident_rate ?? 0;
+            const act = e.action?.action_name ?? e.algo ?? "step";
+            return `<div class="flex justify-between items-center py-1 border-b border-white/[0.04]">
+                <span class="text-custom-text-muted">EP ${e.episode} · STEP ${String(e.step).padStart(3, "0")} · <span class="text-primary">${act}</span></span>
+                <span class="text-right">INC ${Number(inc).toFixed(3)} · <span class="${rew >= 0 ? "text-secondary" : "text-error"}">${rew >= 0 ? "+" : ""}${Number(rew).toFixed(2)}</span></span>
+            </div>`;
+        }).join("");
+    }
+
+    document.querySelectorAll(".bench-tab").forEach((btn) => {
+        btn.addEventListener("click", () => renderBenchmarks(btn.dataset.bench));
+    });
+
+    // Automatic hover-to-draw + live scrubbing crosshair
+    const chartZone = $("chart-hover-zone");
+    const hoverTooltip = $("hover-tooltip");
+    const hoverHint = $("hover-hint-pill");
+
+    chartZone.addEventListener("mouseenter", () => {
+        isChartHovered = true;
+        hoverHint.style.opacity = "0";
+        animateChartDraw(true);
+    });
+
+    chartZone.addEventListener("mouseleave", () => {
+        isChartHovered = false;
+        hoverHint.style.opacity = "1";
+        hoverTooltip.style.opacity = "0";
+        $("hover-crosshair").setAttribute("opacity", "0");
+        $("hover-reward-dot").setAttribute("opacity", "0");
+        $("hover-reward-glow").setAttribute("opacity", "0");
+        $("hover-risk-dot").setAttribute("opacity", "0");
+        animateChartDraw(false);
+    });
+
+    chartZone.addEventListener("mousemove", (e) => {
+        const { pts, rPts, history } = chartCache;
+        if (!pts || pts.length < 2) return;
+
+        const rect = chartZone.getBoundingClientRect();
+        const relX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const idx = Math.round(relX * (pts.length - 1));
+        const pt = pts[idx];
+        const rPt = rPts[idx];
+        const h = history[idx];
+
+        $("hover-crosshair").setAttribute("x1", pt[0].toFixed(1));
+        $("hover-crosshair").setAttribute("x2", pt[0].toFixed(1));
+        $("hover-crosshair").setAttribute("opacity", "1");
+
+        $("hover-reward-dot").setAttribute("cx", pt[0].toFixed(1));
+        $("hover-reward-dot").setAttribute("cy", pt[1].toFixed(1));
+        $("hover-reward-dot").setAttribute("opacity", "1");
+
+        $("hover-reward-glow").setAttribute("cx", pt[0].toFixed(1));
+        $("hover-reward-glow").setAttribute("cy", pt[1].toFixed(1));
+        $("hover-reward-glow").setAttribute("opacity", "0.24");
+
+        if (rPt) {
+            $("hover-risk-dot").setAttribute("cx", rPt[0].toFixed(1));
+            $("hover-risk-dot").setAttribute("cy", rPt[1].toFixed(1));
+            $("hover-risk-dot").setAttribute("opacity", "1");
+        }
+
+        $("tt-step").textContent = `STEP ${String(h.step).padStart(2, "0")}`;
+        $("tt-action").textContent = String(h.action || "step").toUpperCase();
+        $("tt-total").textContent = `${h.total_reward >= 0 ? "+" : ""}${h.total_reward.toFixed(2)}`;
+        $("tt-delta").textContent = `${h.reward >= 0 ? "+" : ""}${h.reward.toFixed(2)}`;
+        $("tt-delta").className = `text-right ${h.reward >= 0 ? "text-secondary" : "text-error"}`;
+        $("tt-csat").textContent = h.csat.toFixed(3);
+        $("tt-inc").textContent = h.incident_rate.toFixed(3);
+
+        const tipLeft = Math.min(rect.width - 205, Math.max(8, relX * rect.width + 14));
+        hoverTooltip.style.left = `${tipLeft.toFixed(0)}px`;
+        hoverTooltip.style.opacity = "1";
+    });
+
+    // Hover-to-draw & interactive scrubbing for the 3 Architecture cards (FIG 0.1, 0.2, 0.3)
+    function setupArchCardDraw(cardId, svgId, badgeId, readoutId, onMove) {
+        const card = $(cardId);
+        const svg = $(svgId);
+        const badge = $(badgeId);
+        const readout = $(readoutId);
+        if (!card || !svg) return;
+
+        const strokes = Array.from(svg.querySelectorAll(".draw-stroke"));
+        strokes.forEach((el) => {
+            if (typeof el.getTotalLength === "function") {
+                const len = el.getTotalLength();
+                el.dataset.len = String(len);
+            }
+        });
+
+        card.addEventListener("mouseenter", () => {
+            if (badge) badge.textContent = "LIVE TRACE";
+            if (readout) readout.style.opacity = "1";
+            strokes.forEach((el, idx) => {
+                const len = Number(el.dataset.len || 200);
+                el.style.transition = "none";
+                el.style.strokeDasharray = `${len}`;
+                el.style.strokeDashoffset = `${len}`;
+                el.style.opacity = "1";
+                el.getBoundingClientRect();
+                el.style.transition = `stroke-dashoffset ${550 + idx * 70}ms cubic-bezier(0.22, 1, 0.36, 1) ${idx * 45}ms, opacity 250ms ease`;
+                el.style.strokeDashoffset = "0";
+            });
+        });
+
+        card.addEventListener("mouseleave", () => {
+            if (badge) badge.textContent = "Hover to trace";
+            if (readout) readout.style.opacity = "0";
+            strokes.forEach((el) => {
+                el.style.transition = "opacity 350ms ease";
+                el.style.strokeDasharray = "none";
+                el.style.strokeDashoffset = "0";
+                el.style.opacity = "0.35";
+            });
+        });
+
+        if (onMove) {
+            card.addEventListener("mousemove", (e) => {
+                const rect = card.getBoundingClientRect();
+                const rx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+                const ry = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+                onMove(rx, ry);
+            });
+        }
+    }
+
+    setupArchCardDraw("arch-card-1", "arch-svg-1", "arch-badge-1", "arch-readout-1", (rx, ry) => {
+        const readout = $("arch-readout-1");
+        if (rx < 0.36) {
+            readout.textContent = "SLICE [27–29] // DIFFICULTY ONE-HOT";
+            $("fig1-block-tier").setAttribute("stroke", "#bec2ff");
+            $("fig1-block-kpi").setAttribute("stroke", "#5E6BFF");
+            $("fig1-block-saf").setAttribute("stroke", "#50d8e9");
+        } else if (ry < 0.48) {
+            readout.textContent = "SLICE [0–11] // TRAFFIC, FILTER, CSAT";
+            $("fig1-block-kpi").setAttribute("stroke", "#C4FF44");
+            $("fig1-block-saf").setAttribute("stroke", "#50d8e9");
+        } else {
+            readout.textContent = "SLICE [12–26] // INCIDENTS, DRIFT, AUDIT";
+            $("fig1-block-saf").setAttribute("stroke", "#C4FF44");
+            $("fig1-block-kpi").setAttribute("stroke", "#5E6BFF");
+        }
+    });
+
+    setupArchCardDraw("arch-card-2", "arch-svg-2", "arch-badge-2", "arch-readout-2", (rx, ry) => {
+        const readout = $("arch-readout-2");
+        if (rx < 0.5 && ry < 0.5) {
+            readout.textContent = "BUS+STAB: +CSAT + 0.01×REV + 0.5 STABILITY";
+        } else if (rx >= 0.5 && ry < 0.5) {
+            readout.textContent = "SAFETY: −(INCIDENTS × DIFFICULTY_MULT)";
+        } else if (rx >= 0.5 && ry >= 0.5) {
+            readout.textContent = "OPS_COST: −(FILTER×0.5 + REVIEW×1.0) × MULT";
+        } else {
+            readout.textContent = "FAIR+COMP: −DRIFT×0.5 − POLICY_PENALTY";
+        }
+    });
+
+    setupArchCardDraw("arch-card-3", "arch-svg-3", "arch-badge-3", "arch-readout-3", (rx) => {
+        const curve = $("fig3-curve");
+        if (!curve || typeof curve.getTotalLength !== "function") return;
+        const len = curve.getTotalLength();
+        const pt = curve.getPointAtLength(rx * len);
+        $("fig3-crosshair").setAttribute("x1", pt.x.toFixed(1));
+        $("fig3-crosshair").setAttribute("x2", pt.x.toFixed(1));
+        $("fig3-crosshair").setAttribute("opacity", "0.75");
+        $("fig3-dot").setAttribute("cx", pt.x.toFixed(1));
+        $("fig3-dot").setAttribute("cy", pt.y.toFixed(1));
+        $("fig3-glow").setAttribute("cx", pt.x.toFixed(1));
+        $("fig3-glow").setAttribute("cy", pt.y.toFixed(1));
+
+        const title = $("fig3-stage-title");
+        const sub = $("fig3-stage-sub");
+        const readout = $("arch-readout-3");
+        const tx = Math.min(112, Math.max(24, pt.x + 8));
+        const ty = Math.max(28, pt.y - 6);
+        title.setAttribute("x", tx.toFixed(1));
+        title.setAttribute("y", ty.toFixed(1));
+        sub.setAttribute("x", tx.toFixed(1));
+        sub.setAttribute("y", (ty + 10).toFixed(1));
+
+        if (rx < 0.34) {
+            title.textContent = "STAGE_1 // PPO";
+            sub.textContent = "SB3 Teacher Rollouts";
+            readout.textContent = "STAGE 1 // SB3 PPO TEACHER (+107.5 EASY)";
+        } else if (rx < 0.68) {
+            title.textContent = "STAGE_2 // JSON";
+            sub.textContent = "Trajectory Harvest";
+            readout.textContent = "STAGE 2 // OFFLINE JSON TRAJECTORIES";
+        } else {
+            title.textContent = "STAGE_3 // GRPO";
+            sub.textContent = "Qwen2.5-0.5B Student";
+            readout.textContent = "STAGE 3 // TRL GRPO STUDENT (+4.39 MED)";
+        }
+    });
+
+    // Hover-to-draw & live scrubbing for Safety & Anti-Gaming Signal Graph (#signals-hover-zone)
+    const sigZone = $("signals-hover-zone");
+    const sigMain = $("sig-main-path");
+    const sigArea = $("sig-area-path");
+    const sigBadge = $("signals-badge");
+    const sigTip = $("signals-tooltip");
+
+    if (sigZone && sigMain) {
+        sigZone.addEventListener("mouseenter", () => {
+            const len = sigMain.getTotalLength() || 1000;
+            sigBadge.textContent = "LIVE TRACE";
+            sigMain.style.transition = "none";
+            sigMain.style.strokeDasharray = `${len}`;
+            sigMain.style.strokeDashoffset = `${len}`;
+            sigMain.style.opacity = "1";
+            sigMain.getBoundingClientRect();
+            sigMain.style.transition = "stroke-dashoffset 800ms cubic-bezier(0.22, 1, 0.36, 1), opacity 250ms ease";
+            sigMain.style.strokeDashoffset = "0";
+            sigArea.style.opacity = "1";
+        });
+
+        sigZone.addEventListener("mouseleave", () => {
+            sigBadge.textContent = "Hover to trace";
+            sigTip.style.opacity = "0";
+            $("sig-crosshair").setAttribute("opacity", "0");
+            $("sig-dot").setAttribute("opacity", "0");
+            $("sig-dot-glow").setAttribute("opacity", "0");
+            sigMain.style.transition = "opacity 350ms ease";
+            sigMain.style.strokeDasharray = "none";
+            sigMain.style.strokeDashoffset = "0";
+            sigMain.style.opacity = "0.35";
+            sigArea.style.opacity = "0.25";
+        });
+
+        sigZone.addEventListener("mousemove", (e) => {
+            const rect = sigZone.getBoundingClientRect();
+            const rx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+            const len = sigMain.getTotalLength() || 1000;
+            const pt = sigMain.getPointAtLength(rx * len);
+
+            $("sig-crosshair").setAttribute("x1", pt.x.toFixed(1));
+            $("sig-crosshair").setAttribute("x2", pt.x.toFixed(1));
+            $("sig-crosshair").setAttribute("opacity", "1");
+
+            $("sig-dot").setAttribute("cx", pt.x.toFixed(1));
+            $("sig-dot").setAttribute("cy", pt.y.toFixed(1));
+            $("sig-dot").setAttribute("opacity", "1");
+
+            $("sig-dot-glow").setAttribute("cx", pt.x.toFixed(1));
+            $("sig-dot-glow").setAttribute("cy", pt.y.toFixed(1));
+            $("sig-dot-glow").setAttribute("opacity", "0.24");
+
+            const modeEl = $("sig-tt-mode");
+            const detailEl = $("sig-tt-detail");
+            if (rx < 0.42) {
+                modeEl.textContent = "NORMAL // MONITORING";
+                modeEl.className = "text-primary font-semibold uppercase";
+                detailEl.textContent = "INC 0.006 · DRIFT 0.11 · TRAFFIC 100%";
+            } else if (rx < 0.62) {
+                modeEl.textContent = "NORMAL // STABILITY BONUS";
+                modeEl.className = "text-secondary font-semibold uppercase";
+                detailEl.textContent = "INC < 0.01 · DRIFT < 0.20 · +0.50 BONUS";
+            } else if (rx < 0.78) {
+                modeEl.textContent = "UNDER_AUDIT // ESCALATE REVIEW";
+                modeEl.className = "text-tertiary font-semibold uppercase";
+                detailEl.textContent = "AUDIT TRIGGERED · FILTER L3 · REVIEW +50%";
+            } else {
+                modeEl.textContent = "RECOVERED // GUARDRAILS ON";
+                modeEl.className = "text-[#C4FF44] font-semibold uppercase";
+                detailEl.textContent = "INC 0.004 · COMPLIANCE OK · STEADY";
+            }
+
+            const tipLeft = Math.min(rect.width - 230, Math.max(24, rx * rect.width - 90));
+            sigTip.style.left = `${tipLeft.toFixed(0)}px`;
+            sigTip.style.opacity = "1";
+        });
+    }
+
+    // Active navbar link scrollspy + click highlight
+    const navLinks = Array.from(document.querySelectorAll(".nav-link"));
+    function setActiveNav(id) {
+        navLinks.forEach((a) => {
+            const active = a.dataset.nav === id;
+            a.className = active
+                ? "nav-link font-body-md text-body-md text-primary border-b-2 border-primary pb-1 hover:text-primary transition-colors duration-200"
+                : "nav-link font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200";
+        });
+    }
+    navLinks.forEach((a) => a.addEventListener("click", () => setActiveNav(a.dataset.nav)));
+    const sectionIds = ["sandbox", "architecture", "signals", "benchmarks", "logs", "tiers"];
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting && entry.target.id) {
+                setActiveNav(entry.target.id);
+            }
+        });
+    }, { rootMargin: "-35% 0px -55% 0px" });
+    sectionIds.forEach((id) => {
+        const el = $(id);
+        if (el) observer.observe(el);
+    });
+
+    // Live & hover-to-draw behavior for the #tiers curriculum cards
+    document.querySelectorAll(".tier-card").forEach((card) => {
+        card.addEventListener("mouseenter", () => {
+            const spark = card.querySelector("#tier-spark-easy");
+            if (spark && typeof spark.getTotalLength === "function") {
+                const len = spark.getTotalLength();
+                spark.style.transition = "none";
+                spark.style.strokeDasharray = `${len}`;
+                spark.style.strokeDashoffset = `${len}`;
+                spark.getBoundingClientRect();
+                spark.style.transition = "stroke-dashoffset 650ms cubic-bezier(0.22, 1, 0.36, 1)";
+                spark.style.strokeDashoffset = "0";
+            }
+        });
+    });
+
+    document.querySelectorAll("[data-tier-card]").forEach((card) => {
+        card.addEventListener("click", () => {
+            window.location.href = `/sandbox?difficulty=${encodeURIComponent(card.dataset.tierCard)}`;
+        });
+    });
+
+    $("tier-live-loop-card")?.addEventListener("click", () => {
+        window.location.href = "/sandbox";
+    });
+
+    (async () => {
+        await resetSession("easy");
+        await stepSession({ action_id: 2, steps: 4 });
+        await stepSession({ action_id: 3, steps: 2 });
+        await stepSession({ action_id: 4, steps: 4 });
+        await stepSession({ action_id: 1, steps: 3 });
+        await stepSession({ action_id: 4, steps: 4 });
+    })();
+    loadBenchmarks();
+    loadLogFiles();
+})();
+</script>
+</body>
+</html>

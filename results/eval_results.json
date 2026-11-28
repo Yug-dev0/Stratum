@@ -1,0 +1,29 @@
+{
+  "hard": {
+    "random": -250.06738975968065,
+    "no_op": -113.90518187740606,
+    "conservative": -90.490551273822,
+    "reactive": -89.81442622181449,
+    "ppo": -55.19059676719968,
+    "ppo_checkpoint": "/content/ArgusEnv/outputs_ppo/hard/ppo_hard_best.zip",
+    "grpo": -24.959920000580947
+  },
+  "easy": {
+    "random": 61.98405499344601,
+    "no_op": 41.01856694658748,
+    "conservative": 3.70146586547292,
+    "reactive": 0.5286170799279486,
+    "ppo": 107.49862424010027,
+    "ppo_checkpoint": "/content/ArgusEnv/outputs_ppo/easy/ppo_easy_best.zip",
+    "grpo": 7.7032287131745605
+  },
+  "medium": {
+    "random": -15.409527093037568,
+    "no_op": -34.189321021915916,
+    "conservative": -26.691368787176902,
+    "reactive": -31.235355851995354,
+    "ppo": -34.189321021915916,
+    "ppo_checkpoint": "/content/ArgusEnv/outputs_ppo/medium/ppo_medium_best.zip",
+    "grpo": 4.38751319501012
+  }
+}

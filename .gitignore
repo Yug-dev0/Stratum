@@ -1,0 +1,44 @@
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.pyo
+
+.venv/
+venv/
+.env
+
+outputs_ppo/
+outputs_grpo/
+runs/
+
+# Keep bulky generated tabular logs ignored by default
+results/*.json
+results/*.jsonl
+results/*.csv
+
+# Keep report/readme/HF showcase artifacts versioned
+!results/eval_results.json
+!results/*.png
+!results/step_logs/
+!results/step_logs/*.jsonl
+
+# Local tooling / caches
+.cursor/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.executed.ipynb
+
+# Model/checkpoint artifacts
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.onnx
+*.zip
+
+*.log
+.DS_Store
+Thumbs.db

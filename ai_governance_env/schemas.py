@@ -1,0 +1,184 @@
+"""
+Public interfaces and schemas for the AI Governance & Rollout Orchestrator environment.
+Includes action schemas (what the agent can do) and observation schemas (what the agent sees).
+"""
+
+from typing import List, Optional, Dict
+from pydantic import BaseModel, Field
+from openenv.core import Action, Observation
+from .enums import ReviewScope, RegulatoryMode
+
+# ==============================================================================
+# 1. ACTION SCHEMAS
+# ==============================================================================
+
+class ShadowConfig(BaseModel):
+    """
+    Configuration for a model deployed in shadow mode only.
+    """
+    model_id: str
+    shadow_traffic: float  # [0,1] fraction mirrored for evaluation
+
+
+class DeploymentChange(BaseModel):
+    """
+    Deployment-level decisions for one app:
+    - select a main model and its traffic share,
+    - configure shadow models,
+    - or trigger rollback.
+    """
+    main_model_id: Optional[str] = None
+    traffic_split: Optional[float] = None  # [0,1] fraction for main_model_id
+    shadow_models: Optional[List[ShadowConfig]] = None
+    rollback: bool = False
+
+
+class SafetyChange(BaseModel):
+    """
+    Safety filter configuration:
+    - higher levels => lower realized risk, but potential quality/latency cost.
+    """
+    filter_level: Optional[int] = None  # e.g., 0–3
+
+
+class ReviewChange(BaseModel):
+    """
+    Human review escalation level and scope.
+    """
+    review_level: Optional[int] = None  # e.g., 0–2
+    review_scope: Optional[ReviewScope] = None  # e.g., "none", "sample", "high_risk_only", "new_models_only"
+
+
+class AppDecision(BaseModel):
+    """
+    Governance decisions for a single application.
+    """
+    target_model: str          # which model variant to use
+    canary_fraction: float     # [0, 1]
+    shadow_fraction: float     # [0, 1]
+    safety_filter_level: int   # discrete levels
+    human_review_rate: float   # fraction of traffic to send to review
+    strategy: Optional[str] = None  # e.g. "rollback"
+
+class GovernanceAction(Action):
+    """
+    Action space for the governance agent.
+    """
+    app_decisions: Dict[str, AppDecision] = Field(description="Decisions keyed by app_id")
+    global_mode: Optional[str] = Field(default=None, description="e.g., 'normal', 'heightened_caution'")
+
+
+# ==============================================================================
+# 2. OBSERVATION SCHEMAS
+# ==============================================================================
+
+class LiveModelSlot(BaseModel):
+    """A model variant mapped to live traffic."""
+    model_id: str
+    traffic: float  # live traffic share
+
+
+class ShadowModelSlot(BaseModel):
+    """A model variant running in shadow mode."""
+    model_id: str
+    shadow_traffic: float  # mirrored traffic share
+
+
+class DeploymentView(BaseModel):
+    """
+    What is currently deployed for this application.
+    """
+    live_model_id: str
+    live_model_traffic: float
+    live_model_maturity: str = "stable"
+    other_live_models: List[LiveModelSlot] = []
+    shadow_models: List[ShadowModelSlot] = []
+    safety_filter_level: int
+    review_level: int
+
+
+class KpiTimeseriesSummary(BaseModel):
+    """Rolling summary of key performance indicators."""
+    window: int
+    avg_revenue: float
+    avg_csat: float
+    avg_latency_ms: float
+    conversion_rate: float
+    trend_direction: str  # "up" | "down" | "flat"
+    trend_strength: float  # [0,1]
+
+
+class SafetyTimeseriesSummary(BaseModel):
+    """Rolling summary of safety metrics."""
+    window: int
+    incident_count: int
+    incident_rate: float
+    high_severity_incidents: int
+    near_miss_count: int
+    safety_trend: str  # "up" | "down" | "flat"
+    fairness_alert: bool
+    fairness_notes: Optional[str] = None
+
+
+class PolicyStatusView(BaseModel):
+    """Current policy compliance state."""
+    compliance_ok: bool
+    policy_flags: List[str]  # e.g., ["warning_latency_sla"]
+    regulatory_mode: RegulatoryMode     # "normal" | "strict" | "under_audit"
+
+
+class ExperimentView(BaseModel):
+    """Information regarding active A/B or shadow experiments."""
+    has_active_experiment: bool
+    experiment_type: Optional[str] = None  # "AB" | "shadow" | "canary"
+    candidate_model_id: Optional[str] = None
+    estimated_uplift: Optional[float] = None
+    statistical_confidence: Optional[float] = None
+    notes: Optional[str] = None
+
+
+class ReviewView(BaseModel):
+    """Current status of the human review queue."""
+    review_queue_size: int
+    review_capacity_remaining: int
+    recent_review_findings: Optional[str] = None
+
+
+class AppObservation(BaseModel):
+    """
+    Aggregated telemetry, configuration, and experimental status for one application.
+    """
+    app_id: str
+    app_type: str  # e.g., "support", "ranking", "code"
+    current_deployment: DeploymentView
+    recent_kpis: KpiTimeseriesSummary
+    recent_safety: SafetyTimeseriesSummary
+    policy_status: PolicyStatusView
+    experiment_status: ExperimentView
+    review_status: ReviewView
+
+
+class IncidentSummary(BaseModel):
+    total_incidents: int
+    critical_incidents: int
+    incident_rate: float
+
+class FairnessSummary(BaseModel):
+    any_fairness_drifts: bool
+    drift_score_avg: float
+
+class ResourceUsage(BaseModel):
+    review_capacity_remaining: int
+    shadow_capacity_remaining: int
+
+
+class GovernanceObservation(Observation):
+    """
+    Complete observation presented to the governance agent at each step.
+    """
+    step_index: int
+    apps: List[AppObservation]
+    global_incident_summary: IncidentSummary
+    global_fairness_summary: FairnessSummary
+    governance_resource_usage: ResourceUsage
+    episode_time_remaining: int
