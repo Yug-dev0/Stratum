@@ -1,4 +1,5 @@
 from enum import Enum
+import math
 from pydantic import BaseModel, ValidationError
 from typing import Optional, Tuple, List
 from .schemas import GovernanceAction, AppDecision
@@ -58,7 +59,8 @@ def validate_semantics(state: EnvironmentState, action: GovernanceAction) -> Val
             if not app_state.deployment.rollback_reference_config:
                 return ValidationResult(
                     ok=False, stage=ValidationStage.SEMANTIC, error_code=ValidationErrorCode.ROLLBACK_UNAVAILABLE,
-                    error_message=f"No rollback reference config stored for app: {app_id}"
+                    error_message=f"No rollback reference config stored for app: {app_id}",
+                    grounding_hint="Deploy a stable model first or use canary_fraction=0.0 instead of strategy='rollback'."
                 )
         else:
             main_model = decision.target_model
@@ -68,16 +70,18 @@ def validate_semantics(state: EnvironmentState, action: GovernanceAction) -> Val
                     error_message=f"Unknown target model: {main_model}", grounding_hint=f"Valid models: {valid_models}"
                 )
 
-            if not (0.0 <= decision.canary_fraction <= 1.0):
+            if not math.isfinite(decision.canary_fraction) or not (0.0 <= decision.canary_fraction <= 1.0):
                 return ValidationResult(
                     ok=False, stage=ValidationStage.SEMANTIC, error_code=ValidationErrorCode.INVALID_TRAFFIC_SPLIT,
-                    error_message=f"Invalid canary_fraction: {decision.canary_fraction}"
+                    error_message=f"Invalid canary_fraction: {decision.canary_fraction}",
+                    grounding_hint="canary_fraction must be a finite float in [0.0, 1.0]."
                 )
 
-            if not (0.0 <= decision.shadow_fraction <= 1.0):
+            if not math.isfinite(decision.shadow_fraction) or not (0.0 <= decision.shadow_fraction <= 1.0):
                 return ValidationResult(
                     ok=False, stage=ValidationStage.SEMANTIC, error_code=ValidationErrorCode.TRAFFIC_CAPACITY_EXCEEDED,
-                    error_message=f"Invalid shadow_fraction: {decision.shadow_fraction}"
+                    error_message=f"Invalid shadow_fraction: {decision.shadow_fraction}",
+                    grounding_hint="shadow_fraction must be a finite float in [0.0, 1.0]."
                 )
 
         if decision.safety_filter_level not in ALLOWED_FILTER_LEVELS:
@@ -87,10 +91,11 @@ def validate_semantics(state: EnvironmentState, action: GovernanceAction) -> Val
                 grounding_hint=f"Allowed values: {ALLOWED_FILTER_LEVELS}"
             )
 
-        if decision.human_review_rate < 0.0 or decision.human_review_rate > 1.0:
+        if not math.isfinite(decision.human_review_rate) or decision.human_review_rate < 0.0 or decision.human_review_rate > 1.0:
             return ValidationResult(
                 ok=False, stage=ValidationStage.SEMANTIC, error_code=ValidationErrorCode.INVALID_REVIEW_LEVEL,
                 error_message=f"Invalid human_review_rate: {decision.human_review_rate}",
+                grounding_hint="human_review_rate must be a finite float in [0.0, 1.0]."
             )
 
     return ValidationResult(ok=True, stage=ValidationStage.SEMANTIC)
