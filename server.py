@@ -118,6 +118,7 @@ def _serialize_step(session: Dict[str, Any], obs: Any, action_label: str, record
             "live_model_id": cur.live_model_id if cur else "model_a",
             "live_model_maturity": cur.live_model_maturity if cur else "stable",
             "canary_fraction": round(float(cur.live_model_traffic) if cur else 1.0, 3),
+            "shadow_fraction": round(sum(float(s.shadow_traffic) for s in cur.shadow_models), 3) if cur and cur.shadow_models else 0.0,
             "safety_filter_level": int(cur.safety_filter_level) if cur else 1,
             "review_level": int(cur.review_level) if cur else 0,
             "avg_csat": round(float(kpi.avg_csat) if kpi else 0.0, 4),
@@ -209,13 +210,16 @@ def step_session(req: StepRequest):
             action_label = "custom"
             app_id = obs.apps[0].app_id if obs.apps else "app_1"
             cur_model = obs.apps[0].current_deployment.live_model_id if obs.apps else "model_a"
-            decision = {
-                "target_model": req.custom_decision.get("target_model", cur_model),
-                "canary_fraction": float(req.custom_decision.get("canary_fraction", 0.5)),
-                "shadow_fraction": float(req.custom_decision.get("shadow_fraction", 0.0)),
-                "safety_filter_level": int(req.custom_decision.get("safety_filter_level", 2)),
-                "human_review_rate": float(req.custom_decision.get("human_review_rate", 0.1)),
-            }
+            try:
+                decision = {
+                    "target_model": str(req.custom_decision.get("target_model", cur_model)),
+                    "canary_fraction": float(req.custom_decision.get("canary_fraction", 0.5)),
+                    "shadow_fraction": float(req.custom_decision.get("shadow_fraction", 0.0)),
+                    "safety_filter_level": int(req.custom_decision.get("safety_filter_level", 2)),
+                    "human_review_rate": float(req.custom_decision.get("human_review_rate", 0.1)),
+                }
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(status_code=400, detail=f"Invalid custom_decision numeric value: {exc}")
             obs = env.step({"app_decisions": {app_id: decision}})
         elif req.policy is not None:
             action_label = req.policy
@@ -344,11 +348,7 @@ def list_step_logs():
 
 @app.get("/api/logs/{filename}")
 def read_step_log(filename: str, limit: int = Query(default=40, ge=1, le=200)):
-    if "/" in filename or "\\" in filename or ".." in filename:
-        raise HTTPException(status_code=400, detail="Invalid filename")
-    path = STEP_LOGS_DIR / filename
-    if not path.exists() or not path.is_file():
-        raise HTTPException(status_code=404, detail="Log file not found")
+    path = _safe_log_path(filename)
 
     entries: List[Dict[str, Any]] = []
     with path.open("r", encoding="utf-8") as f:
