@@ -4,6 +4,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 import json
+import time
 import uuid
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
@@ -21,6 +22,7 @@ RESULTS_DIR = ROOT / "results"
 STEP_LOGS_DIR = RESULTS_DIR / "step_logs"
 
 MAX_SESSIONS = 128
+SESSION_TTL_SECONDS = 3600
 _SESSIONS: Dict[str, Dict[str, Any]] = {}
 
 app = FastAPI(title="Stratum Command Platform", version="1.0.0")
@@ -50,6 +52,10 @@ class CompareRequest(BaseModel):
 
 
 def _prune_sessions() -> None:
+    now = time.time()
+    expired = [k for k, v in _SESSIONS.items() if (now - v.get("last_accessed", now)) > SESSION_TTL_SECONDS]
+    for k in expired:
+        _SESSIONS.pop(k, None)
     while len(_SESSIONS) >= MAX_SESSIONS:
         oldest_key = next(iter(_SESSIONS))
         _SESSIONS.pop(oldest_key, None)
@@ -162,7 +168,8 @@ def serve_sandbox():
 
 @app.get("/api/health")
 def health():
-    return {"status": "optimal", "service": "Stratum"}
+    _prune_sessions()
+    return {"status": "optimal", "service": "Stratum", "active_sessions": len(_SESSIONS)}
 
 
 @app.get("/api/scenarios")
@@ -186,6 +193,7 @@ def reset_session(req: ResetRequest):
         "seed": seed,
         "total_reward": 0.0,
         "history": [],
+        "last_accessed": time.time(),
     }
     _SESSIONS[sid] = session
     return _serialize_step(session, obs, "reset")
@@ -196,6 +204,7 @@ def step_session(req: StepRequest):
     session = _SESSIONS.get(req.session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found. Reset first.")
+    session["last_accessed"] = time.time()
     if req.action_id is None and req.policy is None and req.custom_decision is None:
         raise HTTPException(status_code=400, detail="Provide action_id (0..4), policy, or custom_decision.")
 
@@ -272,6 +281,7 @@ def get_session(session_id: str):
     session = _SESSIONS.get(session_id)
     if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
+    session["last_accessed"] = time.time()
     return _serialize_step(session, session["obs"], session.get("last_action", "reset"), record_history=False)
 
 
