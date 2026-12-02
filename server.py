@@ -25,7 +25,17 @@ MAX_SESSIONS = 128
 SESSION_TTL_SECONDS = 3600
 _SESSIONS: Dict[str, Dict[str, Any]] = {}
 
-app = FastAPI(title="Stratum Command Platform", version="1.0.0")
+app = FastAPI(
+    title="Stratum Command Platform",
+    description="Deterministic AI Governance simulation environment, baseline comparison engine, and JSONL trajectory auditing API.",
+    version="1.0.0",
+    openapi_tags=[
+        {"name": "UI", "description": "Landing page and Operator Sandbox HTML views."},
+        {"name": "Platform", "description": "Health, version metadata, and difficulty scenario parameters."},
+        {"name": "Sessions", "description": "Interactive RL episode management, stepping, policy comparison, and 30-dim state inspection."},
+        {"name": "Logs & Benchmarks", "description": "Offline evaluation metrics and JSONL trajectory auditing."},
+    ],
+)
 
 if RESULTS_DIR.exists():
     app.mount("/results", StaticFiles(directory=str(RESULTS_DIR)), name="results")
@@ -150,7 +160,7 @@ def _serialize_step(session: Dict[str, Any], obs: Any, action_label: str, record
     }
 
 
-@app.get("/")
+@app.get("/", tags=["UI"])
 def serve_index():
     index_path = WEB_DIR / "index.html"
     if not index_path.exists():
@@ -158,7 +168,7 @@ def serve_index():
     return FileResponse(index_path)
 
 
-@app.get("/sandbox")
+@app.get("/sandbox", tags=["UI"])
 def serve_sandbox():
     sandbox_path = WEB_DIR / "sandbox.html"
     if not sandbox_path.exists():
@@ -166,18 +176,33 @@ def serve_sandbox():
     return FileResponse(sandbox_path)
 
 
-@app.get("/api/health")
+@app.get("/api/health", tags=["Platform"])
 def health():
     _prune_sessions()
     return {"status": "optimal", "service": "Stratum", "active_sessions": len(_SESSIONS)}
 
 
-@app.get("/api/scenarios")
+@app.get("/api/meta", tags=["Platform"])
+def get_platform_meta():
+    return {
+        "service": "Stratum Command Platform",
+        "author": "Yug Patel",
+        "version": app.version,
+        "difficulties": list(SCENARIOS.keys()),
+        "policies": ["no_op", "conservative", "reactive", "balanced"],
+        "action_names": ACTION_NAMES,
+        "obs_dim": 30,
+        "max_sessions": MAX_SESSIONS,
+        "session_ttl_seconds": SESSION_TTL_SECONDS,
+    }
+
+
+@app.get("/api/scenarios", tags=["Platform"])
 def get_scenarios():
     return {name: asdict(cfg) for name, cfg in SCENARIOS.items()}
 
 
-@app.post("/api/session/reset")
+@app.post("/api/session/reset", tags=["Sessions"])
 def reset_session(req: ResetRequest):
     _prune_sessions()
     sid = req.session_id or str(uuid.uuid4())
@@ -199,7 +224,7 @@ def reset_session(req: ResetRequest):
     return _serialize_step(session, obs, "reset")
 
 
-@app.post("/api/session/step")
+@app.post("/api/session/step", tags=["Sessions"])
 def step_session(req: StepRequest):
     session = _SESSIONS.get(req.session_id)
     if not session:
@@ -245,7 +270,7 @@ def step_session(req: StepRequest):
     return _serialize_step(session, obs, action_label)
 
 
-@app.post("/api/session/compare")
+@app.post("/api/session/compare", tags=["Sessions"])
 def compare_policies(req: CompareRequest):
     """Run all baseline policies head-to-head on the exact same difficulty and seed."""
     policies = ["no_op", "conservative", "reactive", "balanced"]
@@ -276,7 +301,7 @@ def compare_policies(req: CompareRequest):
     return {"difficulty": req.difficulty, "seed": req.seed, "steps": req.steps, "comparison": out}
 
 
-@app.get("/api/session/{session_id}")
+@app.get("/api/session/{session_id}", tags=["Sessions"])
 def get_session(session_id: str):
     session = _SESSIONS.get(session_id)
     if not session:
@@ -285,7 +310,7 @@ def get_session(session_id: str):
     return _serialize_step(session, session["obs"], session.get("last_action", "reset"), record_history=False)
 
 
-@app.get("/api/session/{session_id}/obs_vector")
+@app.get("/api/session/{session_id}/obs_vector", tags=["Sessions"])
 def get_session_obs_vector(session_id: str):
     session = _SESSIONS.get(session_id)
     if not session:
@@ -294,7 +319,7 @@ def get_session_obs_vector(session_id: str):
     return {"session_id": session_id, "difficulty": session["difficulty"], "dim": len(features), "features": features}
 
 
-@app.get("/api/session/{session_id}/export")
+@app.get("/api/session/{session_id}/export", tags=["Sessions"])
 def export_session_jsonl(session_id: str):
     session = _SESSIONS.get(session_id)
     if not session:
@@ -339,7 +364,7 @@ def export_session_jsonl(session_id: str):
     )
 
 
-@app.get("/api/results")
+@app.get("/api/results", tags=["Logs & Benchmarks"])
 def get_eval_results():
     path = RESULTS_DIR / "eval_results.json"
     if not path.exists():
@@ -348,7 +373,7 @@ def get_eval_results():
         return json.load(f)
 
 
-@app.get("/api/logs")
+@app.get("/api/logs", tags=["Logs & Benchmarks"])
 def list_step_logs():
     if not STEP_LOGS_DIR.exists():
         return {"files": []}
@@ -356,7 +381,7 @@ def list_step_logs():
     return {"files": files}
 
 
-@app.get("/api/logs/{filename}")
+@app.get("/api/logs/{filename}", tags=["Logs & Benchmarks"])
 def read_step_log(filename: str, limit: int = Query(default=40, ge=1, le=200)):
     path = _safe_log_path(filename)
 
@@ -581,7 +606,7 @@ def _analyze_jsonl_lines(lines: List[str], filename: str) -> Dict[str, Any]:
     }
 
 
-@app.post("/api/logs/analyze")
+@app.post("/api/logs/analyze", tags=["Logs & Benchmarks"])
 async def analyze_uploaded_log(file: UploadFile = File(...)):
     raw_bytes = await file.read(12 * 1024 * 1024)
     if len(raw_bytes) > 10 * 1024 * 1024:
@@ -607,14 +632,14 @@ def _safe_log_path(filename: str) -> Path:
     return path
 
 
-@app.get("/api/logs/{filename}/analyze")
+@app.get("/api/logs/{filename}/analyze", tags=["Logs & Benchmarks"])
 def analyze_existing_log(filename: str):
     path = _safe_log_path(filename)
     with path.open("r", encoding="utf-8") as f:
         return _analyze_jsonl_lines(f.read().splitlines(), filename)
 
 
-@app.post("/api/logs/compare")
+@app.post("/api/logs/compare", tags=["Logs & Benchmarks"])
 def compare_server_logs(req: LogCompareRequest):
     """Compare two server JSONL trace files side-by-side."""
     path_a = _safe_log_path(req.file_a)
