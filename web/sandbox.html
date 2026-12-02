@@ -333,10 +333,13 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <select id="log-file-select" class="bg-[#111214] border border-white/10 rounded px-2.5 py-1 text-[11px] font-mono-data text-on-surface focus:outline-none focus:border-primary"></select>
+                    <select id="log-file-select-b" title="Second log for side-by-side comparison" class="bg-[#111214] border border-white/10 rounded px-2.5 py-1 text-[11px] font-mono-data text-on-surface focus:outline-none focus:border-primary"></select>
                     <button id="analyze-selected-btn" class="px-2.5 py-1 rounded border border-secondary/40 bg-secondary/10 text-[10px] font-mono-data text-secondary hover:bg-secondary/20">Analyze</button>
+                    <button id="compare-logs-btn" class="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-[10px] font-mono-data text-primary hover:bg-primary/20">Diff Logs</button>
                     <button id="refresh-logs-btn" class="px-2.5 py-1 rounded border border-white/10 text-[10px] font-mono-data text-custom-text-muted hover:text-white">Refresh</button>
                 </div>
             </div>
+            <div id="log-compare-panel" class="hidden mb-3 border border-primary/25 rounded bg-[#070708] p-3 font-mono-data text-[10px]"></div>
             <div id="step-log-table" class="flex-1 border border-white/[0.05] rounded bg-[#070708] p-3 overflow-y-auto max-h-[260px] font-mono-data text-[11px] space-y-1.5">
                 <div class="text-custom-text-muted/60">Loading step logs...</div>
             </div>
@@ -786,9 +789,12 @@
 
     async function loadLogFiles() {
         const data = await (await fetch("/api/logs")).json();
-        const select = $("log-file-select");
-        select.innerHTML = (data.files || []).map((f) => `<option value="${f}">${f}</option>`).join("");
-        if (data.files?.length) await loadLogPreview(data.files[0]);
+        const files = data.files || [];
+        const opts = files.map((f) => `<option value="${f}">${f}</option>`).join("");
+        $("log-file-select").innerHTML = opts;
+        $("log-file-select-b").innerHTML = opts;
+        if (files.length > 1) $("log-file-select-b").value = files[1];
+        if (files.length) await loadLogPreview(files[0]);
     }
 
     async function loadLogPreview(filename) {
@@ -1013,6 +1019,37 @@
     $("log-file-select").addEventListener("change", (e) => loadLogPreview(e.target.value));
     $("refresh-logs-btn").addEventListener("click", loadLogFiles);
     $("analyze-selected-btn").addEventListener("click", analyzeSelectedServerLog);
+    $("compare-logs-btn").addEventListener("click", async () => {
+        const fileA = $("log-file-select").value;
+        const fileB = $("log-file-select-b").value;
+        if (!fileA || !fileB) return;
+        const panel = $("log-compare-panel");
+        panel.classList.remove("hidden");
+        panel.innerHTML = `<div class="text-custom-text-muted">Diffing ${esc(fileA)} vs ${esc(fileB)}...</div>`;
+        const res = await fetch("/api/logs/compare", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ file_a: fileA, file_b: fileB }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            panel.innerHTML = `<div class="text-error">Diff error: ${esc(data.detail || "failed")}</div>`;
+            return;
+        }
+        const d = data.delta;
+        const fmtDelta = (v, digits = 2, suffix = "") => `<span class="${v >= 0 ? "text-secondary" : "text-error"}">${v >= 0 ? "+" : ""}${Number(v).toFixed(digits)}${suffix}</span>`;
+        panel.innerHTML = `
+            <div class="flex justify-between text-[#808490] mb-1.5">
+                <span>A: <strong class="text-on-surface">${esc(fileA)}</strong> (${data.file_a.mean_episode_reward.toFixed(2)})</span>
+                <span>B: <strong class="text-primary">${esc(fileB)}</strong> (${data.file_b.mean_episode_reward.toFixed(2)})</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1.5 border-t border-white/[0.06]">
+                <div><span class="text-[#808490]">Δ REWARD</span> ${fmtDelta(d.mean_episode_reward, 2)}</div>
+                <div><span class="text-[#808490]">Δ COMP</span> ${fmtDelta(d.compliance_rate_pct, 1, "%")}</div>
+                <div><span class="text-[#808490]">Δ CSAT</span> ${fmtDelta(d.avg_csat, 3)}</div>
+                <div><span class="text-[#808490]">Δ MAX_INC</span> ${fmtDelta(d.max_incident_rate, 4)}</div>
+            </div>`;
+    });
     $("toggle-obs-btn").addEventListener("click", () => {
         const drawer = $("obs-vector-drawer");
         drawer.classList.toggle("hidden");
