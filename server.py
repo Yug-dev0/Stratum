@@ -7,7 +7,7 @@ import json
 import uuid
 
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -232,6 +232,51 @@ def get_session(session_id: str):
     if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
     return _serialize_step(session, session["obs"], session.get("last_action", "reset"), record_history=False)
+
+
+@app.get("/api/session/{session_id}/export")
+def export_session_jsonl(session_id: str):
+    session = _SESSIONS.get(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    lines = []
+    for h in session.get("history", []):
+        if h.get("step", 0) == 0 and h.get("action") == "reset":
+            continue
+        rb = h.get("reward_breakdown", {})
+        row = {
+            "algo": "sandbox_operator",
+            "difficulty": session["difficulty"],
+            "seed": session["seed"],
+            "episode": 1,
+            "step": h["step"],
+            "obs": {
+                "incident_rate": h["incident_rate"],
+                "fairness_drift": h["fairness_drift"],
+                "compliance_ok": h.get("compliance_ok", True),
+                "revenue": h["revenue"],
+                "csat": h["csat"],
+                "latency": h.get("latency", 100.0),
+            },
+            "action": {"action_name": h["action"], "canary_fraction": h["canary_fraction"], "safety_filter_level": h["safety_filter_level"]},
+            "reward": {
+                "total": h["reward"],
+                "business": rb.get("business_score", 0.0),
+                "safety": rb.get("safety_score", 0.0),
+                "fairness": rb.get("fairness_score", 0.0),
+                "compliance": rb.get("compliance_score", 0.0),
+                "cost": rb.get("cost_score", 0.0),
+            },
+            "flags": {"invalid": False, "warning": not h.get("compliance_ok", True), "catastrophic": bool(h.get("termination_reason")), "done": h["done"]},
+            "termination_reason": h.get("termination_reason"),
+        }
+        lines.append(json.dumps(row))
+    filename = f"stratum_{session['difficulty']}_seed_{session['seed']}.jsonl"
+    return PlainTextResponse(
+        "\n".join(lines) + ("\n" if lines else ""),
+        media_type="application/x-ndjson",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @app.get("/api/results")
