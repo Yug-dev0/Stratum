@@ -254,6 +254,7 @@
                         <button data-policy="conservative" data-steps="10" class="policy-btn px-2.5 py-1 rounded border border-white/10 text-[10px] font-mono-data text-[#A6AAB5] hover:text-white hover:border-white/30">Conservative ×10</button>
                         <button data-policy="reactive" data-steps="10" class="policy-btn px-2.5 py-1 rounded border border-white/10 text-[10px] font-mono-data text-[#A6AAB5] hover:text-white hover:border-white/30">Reactive ×10</button>
                         <button data-policy="balanced" data-steps="10" class="policy-btn px-2.5 py-1 rounded border border-primary/35 bg-primary/10 text-[10px] font-mono-data text-primary hover:bg-primary/20">Balanced ×10</button>
+                        <button id="autoplay-btn" class="px-2.5 py-1 rounded border border-secondary/35 bg-secondary/10 text-[10px] font-mono-data text-secondary hover:bg-secondary/20">▶ Play Episode</button>
                         <button data-policy="reactive" data-steps="100" class="policy-btn ml-auto px-3 py-1 rounded border border-secondary/35 bg-secondary/10 text-[10px] font-mono-data text-secondary hover:bg-secondary/20">Finish Episode (Reactive)</button>
                     </div>
                 </div>
@@ -487,6 +488,16 @@
     let currentBenchTier = initialDiff;
     let chartCache = { pts: [], rPts: [], history: [] };
     let busy = false;
+    let autoplayTimer = null;
+
+    function stopAutoplay() {
+        if (autoplayTimer) {
+            clearInterval(autoplayTimer);
+            autoplayTimer = null;
+        }
+        const btn = $("autoplay-btn");
+        if (btn) btn.textContent = "▶ Play Episode";
+    }
 
     const $ = (id) => document.getElementById(id);
 
@@ -641,6 +652,7 @@
         }).join("");
 
         updateChart(data.history);
+        if (data.done) stopAutoplay();
         if (!$("obs-vector-drawer").classList.contains("hidden")) {
             refreshObsVector();
         }
@@ -660,6 +672,7 @@
     }
 
     async function resetSession(difficulty = currentDifficulty) {
+        stopAutoplay();
         if (busy) return;
         busy = true;
         try {
@@ -963,6 +976,16 @@
     document.querySelectorAll(".policy-btn").forEach((btn) => btn.addEventListener("click", () => stepSession({ policy: btn.dataset.policy, steps: Number(btn.dataset.steps || 10) })));
     document.querySelectorAll(".bench-tab").forEach((btn) => btn.addEventListener("click", () => renderBenchmarks(btn.dataset.bench)));
     $("reset-btn").addEventListener("click", () => resetSession(currentDifficulty));
+    $("autoplay-btn").addEventListener("click", () => {
+        if (autoplayTimer) {
+            stopAutoplay();
+            return;
+        }
+        $("autoplay-btn").textContent = "❚❚ Pause";
+        autoplayTimer = setInterval(() => {
+            stepSession({ action_id: 4, steps: 1 });
+        }, 650);
+    });
     $("export-jsonl-btn").addEventListener("click", () => {
         if (!sessionId) return;
         window.open(`/api/session/${encodeURIComponent(sessionId)}/export`, "_blank");
