@@ -9,11 +9,30 @@ from .schemas import GovernanceAction, GovernanceObservation
 from .state import EnvironmentState, GovernanceState
 from .env_interface import BaseGovernanceEnv
 from .env import GovernanceEnv
+from .gym_wrapper import GovernanceGymEnv, OBS_FEATURE_NAMES, explain_observation
+from .scenarios import SCENARIOS, ScenarioConfig
+from .policy_engine import (
+    NoOpPolicy,
+    ConservativePolicy,
+    ReactiveHeuristicPolicy,
+    BalancedPolicy,
+)
 from .reward_engine import RewardBreakdown, compute_reward_components
 from .transition_engine import apply_action_and_step, assert_invariants
 
 __all__ = [
     "GovernanceEnv",
-    "GovernanceAction", "GovernanceObservation", "GovernanceState",
-    "RewardBreakdown"
+    "GovernanceGymEnv",
+    "GovernanceAction",
+    "GovernanceObservation",
+    "GovernanceState",
+    "RewardBreakdown",
+    "SCENARIOS",
+    "ScenarioConfig",
+    "NoOpPolicy",
+    "ConservativePolicy",
+    "ReactiveHeuristicPolicy",
+    "BalancedPolicy",
+    "OBS_FEATURE_NAMES",
+    "explain_observation",
 ]
