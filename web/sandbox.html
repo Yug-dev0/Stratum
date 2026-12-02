@@ -63,6 +63,8 @@
                 <span class="font-mono-data text-[10px] text-custom-text-muted uppercase">Seed</span>
                 <input id="seed-input" type="number" value="42" min="1" max="99999" class="w-16 bg-transparent border-0 p-0 text-[11px] font-mono-data text-on-surface focus:ring-0">
             </div>
+            <button id="export-jsonl-btn" title="Download current episode trajectory as .jsonl" class="hidden sm:inline-flex px-3 py-1.5 rounded border border-white/15 bg-[#0d0e11] text-[12px] font-mono-data text-on-surface hover:border-secondary/60 hover:text-secondary transition-colors">Export .jsonl</button>
+            <button id="analyze-live-btn" title="Audit current episode trajectory in Custom JSONL Analyzer" class="hidden sm:inline-flex px-3 py-1.5 rounded border border-secondary/35 bg-secondary/10 text-[12px] font-mono-data text-secondary hover:bg-secondary/20 transition-colors">Audit Episode</button>
             <button id="reset-btn" class="bg-white text-black px-4 py-1.5 rounded font-body-md text-[13px] font-bold hover:bg-white/90 transition-colors">Reset Episode</button>
             <a href="/" class="px-3.5 py-1.5 rounded border border-custom-divider text-[13px] text-on-surface-variant hover:text-white hover:border-white/25 transition-colors">← Landing Page</a>
         </div>
@@ -927,6 +929,30 @@
     document.querySelectorAll(".policy-btn").forEach((btn) => btn.addEventListener("click", () => stepSession({ policy: btn.dataset.policy, steps: Number(btn.dataset.steps || 10) })));
     document.querySelectorAll(".bench-tab").forEach((btn) => btn.addEventListener("click", () => renderBenchmarks(btn.dataset.bench)));
     $("reset-btn").addEventListener("click", () => resetSession(currentDifficulty));
+    $("export-jsonl-btn").addEventListener("click", () => {
+        if (!sessionId) return;
+        window.open(`/api/session/${encodeURIComponent(sessionId)}/export`, "_blank");
+    });
+    $("analyze-live-btn").addEventListener("click", async () => {
+        if (!sessionId) return;
+        const expRes = await fetch(`/api/session/${encodeURIComponent(sessionId)}/export`);
+        if (!expRes.ok) return;
+        const txt = await expRes.text();
+        if (!txt.trim()) {
+            $("analyzer-status").textContent = "Step the live episode at least once before auditing.";
+            $("analyzer").scrollIntoView({ behavior: "smooth" });
+            return;
+        }
+        const blob = new Blob([txt], { type: "application/x-ndjson" });
+        const fd = new FormData();
+        fd.append("file", blob, `live_${currentDifficulty}_seed_${$("seed-input").value || 42}.jsonl`);
+        const res = await fetch("/api/logs/analyze", { method: "POST", body: fd });
+        const data = await res.json();
+        if (res.ok) {
+            renderAnalysis(data);
+            $("analyzer").scrollIntoView({ behavior: "smooth" });
+        }
+    });
     $("log-file-select").addEventListener("change", (e) => loadLogPreview(e.target.value));
     $("refresh-logs-btn").addEventListener("click", loadLogFiles);
     $("analyze-selected-btn").addEventListener("click", analyzeSelectedServerLog);
