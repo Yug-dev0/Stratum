@@ -38,9 +38,15 @@ class ResetRequest(BaseModel):
 class StepRequest(BaseModel):
     session_id: str
     action_id: Optional[int] = Field(default=None, ge=0, le=4)
-    policy: Optional[str] = Field(default=None, pattern="^(no_op|conservative|reactive)$")
+    policy: Optional[str] = Field(default=None, pattern="^(no_op|conservative|reactive|balanced)$")
     custom_decision: Optional[Dict[str, Any]] = None
     steps: int = Field(default=1, ge=1, le=100)
+
+
+class CompareRequest(BaseModel):
+    difficulty: str = Field(default="easy", pattern="^(easy|medium|hard)$")
+    seed: int = 42
+    steps: int = Field(default=25, ge=5, le=100)
 
 
 def _prune_sessions() -> None:
@@ -224,6 +230,37 @@ def step_session(req: StepRequest):
             _serialize_step(session, obs, action_label)
 
     return _serialize_step(session, obs, action_label)
+
+
+@app.post("/api/session/compare")
+def compare_policies(req: CompareRequest):
+    """Run all baseline policies head-to-head on the exact same difficulty and seed."""
+    policies = ["no_op", "conservative", "reactive", "balanced"]
+    out = []
+    for p in policies:
+        env = GovernanceEnv(difficulty=req.difficulty)
+        obs = env.reset(seed=req.seed)
+        tot = 0.0
+        inc_sum = 0.0
+        steps_run = 0
+        for _ in range(req.steps):
+            if obs.done:
+                break
+            obs = env.run_policy_step(p)
+            tot += float(obs.reward or 0.0)
+            inc_sum += float(obs.global_incident_summary.incident_rate)
+            steps_run += 1
+        summary = obs.summary()
+        out.append({
+            "policy": p,
+            "total_reward": round(tot, 4),
+            "steps": steps_run,
+            "avg_incident_rate": round(inc_sum / max(1, steps_run), 4),
+            "avg_csat": summary["avg_csat"],
+            "done": bool(obs.done),
+        })
+    out.sort(key=lambda x: -x["total_reward"])
+    return {"difficulty": req.difficulty, "seed": req.seed, "steps": req.steps, "comparison": out}
 
 
 @app.get("/api/session/{session_id}")
