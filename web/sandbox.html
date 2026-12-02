@@ -227,7 +227,7 @@
                 <!-- Discrete Strategy Buttons & Policy Runners -->
                 <div class="mt-4 pt-4 border-t border-white/[0.06] z-20">
                     <div class="flex flex-wrap justify-between items-center mb-2.5 gap-2">
-                        <span class="text-[10px] font-mono-data text-[#8E939E] uppercase tracking-[0.16em]">OPERATOR_COMMANDS // PRESS 0–4 OR CLICK</span>
+                        <span class="text-[10px] font-mono-data text-[#8E939E] uppercase tracking-[0.16em]">OPERATOR_COMMANDS // PRESS 0–4 TO STEP · R TO RESET</span>
                         <span id="episode-status-banner" class="text-[10px] font-mono-data text-secondary">READY</span>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -1155,6 +1155,7 @@
     document.addEventListener("keydown", (e) => {
         if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
         if (["0", "1", "2", "3", "4"].includes(e.key)) stepSession({ action_id: Number(e.key), steps: 1 });
+        if ((e.key === "r" || e.key === "R") && !e.metaKey && !e.ctrlKey) resetSession(currentDifficulty);
     });
 
     resetSession(initialDiff);
