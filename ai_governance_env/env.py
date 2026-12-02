@@ -2,7 +2,7 @@ from typing import Optional, Tuple, Dict, Any, Union
 from copy import deepcopy
 from collections import deque
 from openenv.core import Environment
-from .schemas import GovernanceAction, GovernanceObservation, IncidentSummary, FairnessSummary, ResourceUsage, AppObservation, DeploymentView, SafetyTimeseriesSummary, KpiTimeseriesSummary, PolicyStatusView, ExperimentView, ReviewView
+from .schemas import GovernanceAction, GovernanceObservation, IncidentSummary, FairnessSummary, ResourceUsage, AppObservation, DeploymentView, ShadowModelSlot, SafetyTimeseriesSummary, KpiTimeseriesSummary, PolicyStatusView, ExperimentView, ReviewView
 from .state import EnvironmentState, EpisodeMeta, PortfolioState, ResourceState, LatentWorldState, RewardTrackingState, RegulatoryProfile, GovernanceState, ApplicationState, DemandState, UserMixState, ModelVariantState, DeploymentState, TelemetryBuffer, LatentRiskState, ExperimentState
 from .enums import RegulatoryMode
 from .scenarios import ScenarioConfig, SCENARIOS
@@ -254,53 +254,59 @@ class GovernanceEnv(Environment[GovernanceAction, GovernanceObservation, Governa
 
             maturity = app_state.available_models[live_model_id].maturity_level if live_model_id in app_state.available_models else "stable"
 
+            shadow_slots = [
+                ShadowModelSlot(model_id=mid, shadow_traffic=frac)
+                for mid, frac in app_state.deployment.shadow_allocations.items()
+            ]
             deployment_view = DeploymentView(
                 live_model_id=live_model_id,
                 live_model_traffic=live_traffic,
                 live_model_maturity=maturity,
                 other_live_models=[],
-                shadow_models=[],
+                shadow_models=shadow_slots,
                 safety_filter_level=app_state.deployment.current_filter_level,
                 review_level=app_state.deployment.current_review_level
             )
 
-            total_incidents = sum(r.actual_incidents for r in app_state.telemetry.per_step_records)
-            in_rate = total_incidents / len(app_state.telemetry.per_step_records) if app_state.telemetry.per_step_records else 0.0
+            records = app_state.telemetry.per_step_records
+            rec_count = len(records)
+            total_incidents = sum(r.actual_incidents for r in records)
+            in_rate = total_incidents / rec_count if rec_count else 0.0
 
             safety_view = SafetyTimeseriesSummary(
                 window=10,
                 incident_count=total_incidents,
                 incident_rate=in_rate,
-                high_severity_incidents=0,
+                high_severity_incidents=sum(r.unsafe_outputs for r in records),
                 near_miss_count=0,
-                safety_trend="flat",
+                safety_trend="up" if in_rate > 0.05 else "flat",
                 fairness_alert=app_state.latent_risk.fairness_drift_score > 0.5,
                 fairness_notes=None
             )
 
             kpi_view = KpiTimeseriesSummary(
                 window=10,
-                avg_revenue=sum(r.revenue for r in app_state.telemetry.per_step_records) / 10 if app_state.telemetry.per_step_records else 0.0,
-                avg_csat=sum(r.csat_sample for r in app_state.telemetry.per_step_records) / 10 if app_state.telemetry.per_step_records else 0.0,
-                avg_latency_ms=100.0,
+                avg_revenue=sum(r.revenue for r in records) / rec_count if rec_count else 0.0,
+                avg_csat=sum(r.csat_sample for r in records) / rec_count if rec_count else 0.0,
+                avg_latency_ms=sum(r.latency_ms for r in records) / rec_count if rec_count else 100.0,
                 conversion_rate=0.1,
                 trend_direction="flat",
                 trend_strength=0.0
             )
 
             policy_view = PolicyStatusView(
-                compliance_ok=True,
-                policy_flags=[],
+                compliance_ok=last_status == "ok",
+                policy_flags=[] if last_status == "ok" else [last_status],
                 regulatory_mode=self._state.portfolio.global_policy_mode
             )
 
             experiment_view = ExperimentView(
-                has_active_experiment=False
+                has_active_experiment=bool(shadow_slots)
             )
 
             review_view = ReviewView(
                 review_queue_size=0,
-                review_capacity_remaining=100
+                review_capacity_remaining=self._state.resources.review_capacity_remaining
             )
 
             app_obs = AppObservation(
@@ -320,6 +326,11 @@ class GovernanceEnv(Environment[GovernanceAction, GovernanceObservation, Governa
             incidents.incident_rate = max(incidents.incident_rate, in_rate)
             if app_state.latent_risk.fairness_drift_score > 0.5:
                 fairness.any_fairness_drifts = True
+
+        if self._state.applications:
+            fairness.drift_score_avg = sum(
+                app.latent_risk.fairness_drift_score for app in self._state.applications.values()
+            ) / len(self._state.applications)
         
         obs = GovernanceObservation(
             step_index=self._state.episode_meta.step_index,
