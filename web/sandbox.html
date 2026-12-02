@@ -126,6 +126,10 @@
                     <span id="metric-revenue">REV $0.00</span>
                     <span id="metric-capacity">CAP 150</span>
                 </div>
+                <div class="flex justify-between font-mono-data text-[10px] text-[#808490]">
+                    <span id="metric-latency">LAT 100.0ms</span>
+                    <span id="metric-shadow">SHD 0% · CAP 10</span>
+                </div>
             </div>
 
             <!-- Fine-Grained Custom AppDecision Override -->
@@ -626,6 +630,8 @@
         $("metric-incidents").textContent = t.incident_rate.toFixed(3);
         $("metric-incidents").className = `text-[15px] font-mono-data ${t.incident_rate > 0.05 ? "text-error" : "text-secondary"}`;
         $("metric-capacity").textContent = `CAP ${t.review_capacity_remaining}`;
+        $("metric-latency").textContent = `LAT ${Number(t.avg_latency_ms || 100).toFixed(1)}ms`;
+        $("metric-shadow").textContent = `SHD ${Math.round(Number(t.shadow_fraction || 0) * 100)}% · CAP ${t.shadow_capacity_remaining}`;
         $("model-badge").textContent = `${t.live_model_id} · ${t.live_model_maturity}`;
 
         const mode = (t.regulatory_mode || "normal").toUpperCase();
