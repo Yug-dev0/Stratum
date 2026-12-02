@@ -120,6 +120,10 @@
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #070708; }
         ::-webkit-scrollbar-thumb { background: #232426; border-radius: 3px; }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+        }
     </style>
 </head>
 <body class="font-body-md antialiased selection:bg-custom-btn-primary selection:text-white">
@@ -131,7 +135,7 @@
             <div class="w-8 h-8 rounded-full border border-custom-text-muted group-hover:border-primary transition-colors flex items-center justify-center text-on-surface font-h3 font-bold">S</div>
             <span class="font-h3 text-h3 font-bold tracking-tight text-on-surface">Stratum</span>
         </a>
-        <nav id="top-nav" class="hidden md:flex gap-lg h-full items-center">
+        <nav id="top-nav" aria-label="Primary navigation" class="hidden md:flex gap-lg h-full items-center">
             <a data-nav="sandbox" class="nav-link font-body-md text-body-md text-primary border-b-2 border-primary pb-1 hover:text-primary transition-colors duration-200" href="#sandbox">Overview</a>
             <a data-nav="architecture" class="nav-link font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="#architecture">Architecture</a>
             <a data-nav="signals" class="nav-link font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="#signals">Safety Engine</a>
@@ -139,8 +143,8 @@
             <a data-nav="tiers" class="nav-link font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200" href="#tiers">Curricula</a>
         </nav>
         <div class="flex gap-md items-center">
-            <a class="hidden sm:inline-flex font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200 px-md py-sm rounded border border-custom-divider" href="#benchmarks">View Results</a>
-            <a class="font-body-md text-body-md bg-white text-black px-md py-sm rounded hover:bg-opacity-90 transition-colors duration-200 font-bold" href="/sandbox">Open Sandbox</a>
+            <a aria-label="Jump to Empirical Benchmarks" class="hidden sm:inline-flex font-body-md text-body-md text-on-surface-variant hover:text-primary transition-colors duration-200 px-md py-sm rounded border border-custom-divider" href="#benchmarks">View Results</a>
+            <a aria-label="Open Interactive Operator Sandbox" class="font-body-md text-body-md bg-white text-black px-md py-sm rounded hover:bg-opacity-90 transition-colors duration-200 font-bold" href="/sandbox">Open Sandbox</a>
         </div>
     </div>
 </header>
@@ -157,10 +161,10 @@
                 <h1 class="font-h3 text-4xl sm:text-5xl xl:text-[66px] leading-[1.06] tracking-[-0.048em] font-[520] text-on-surface mb-4 max-w-[920px]">Autonomous governance<br>for AI rollouts</h1>
                 <p class="font-body-lg text-[17px] md:text-[19px] text-custom-text-muted mb-7 max-w-2xl leading-relaxed">Stratum turns scattered safety signals, fairness drift, and compliance audits into one calm control layer for RL and LLM agents.</p>
                 <div class="flex flex-wrap items-center gap-3.5">
-                    <a href="/sandbox" class="bg-white text-black px-6 py-3 rounded font-body-md text-[14px] font-bold hover:bg-white/90 transition-all inline-flex items-center gap-2">
+                    <a href="/sandbox" aria-label="Launch Stratum Operator Sandbox" class="bg-white text-black px-6 py-3 rounded font-body-md text-[14px] font-bold hover:bg-white/90 transition-all inline-flex items-center gap-2">
                         Open Sandbox <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
                     </a>
-                    <a href="#benchmarks" class="bg-[#121316] border border-white/10 text-on-surface px-6 py-3 rounded font-body-md text-[14px] font-medium hover:bg-[#191a1e] hover:border-white/20 transition-all">Explore Benchmarks</a>
+                    <a href="#benchmarks" aria-label="Explore Stratum Empirical Benchmarks" class="bg-[#121316] border border-white/10 text-on-surface px-6 py-3 rounded font-body-md text-[14px] font-medium hover:bg-[#191a1e] hover:border-white/20 transition-all">Explore Benchmarks</a>
                 </div>
             </div>
             <div class="hidden lg:block text-right pb-2">
