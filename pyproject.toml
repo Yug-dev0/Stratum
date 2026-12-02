@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stratum"
+version = "1.0.0"
+description = "Autonomous AI Governance Simulation & RL Training Environment"
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+    { name = "Yug Patel" },
+]
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+    "python-multipart>=0.0.12",
+    "openenv>=0.15.0",
+    "pydantic>=2.10.0",
+    "gymnasium>=1.0.0",
+    "numpy>=2.0.0",
+    "gradio>=6.13.0",
+]
+
+[project.scripts]
+stratum-cli = "ai_governance_env.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["ai_governance_env*"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
