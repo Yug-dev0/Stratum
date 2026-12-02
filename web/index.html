@@ -612,7 +612,7 @@
                     <span id="tier-status-easy" class="font-mono-data text-[9px] text-primary uppercase">ACTIVE</span>
                 </div>
                 <h3 class="font-h4 text-on-surface mb-xs">1.0× Incident Baseline</h3>
-                <p class="font-body-md text-custom-text-muted text-sm mb-5">1% audit probability, 150 review capacity, 0% experimental start, 0.1× ops fatigue cost.</p>
+                <p id="tier-desc-easy" class="font-body-md text-custom-text-muted text-sm mb-5">1% audit probability, 150 review capacity, 0% experimental start, 0.1× ops fatigue cost.</p>
 
                 <div class="pt-4 border-t border-white/[0.06] w-full mt-auto">
                     <svg class="w-full h-7 mb-2.5 overflow-visible" preserveAspectRatio="none" viewBox="0 0 120 24">
@@ -639,7 +639,7 @@
                     <span id="tier-status-medium" class="font-mono-data text-[9px] text-custom-text-muted/60 uppercase">STANDBY</span>
                 </div>
                 <h3 class="font-h4 text-on-surface mb-xs">1.5× Drift &amp; 3.0× Penalty</h3>
-                <p class="font-body-md text-custom-text-muted text-sm mb-5">5% audit probability, 120 review capacity, 20% experimental models, punishes passivity.</p>
+                <p id="tier-desc-medium" class="font-body-md text-custom-text-muted text-sm mb-5">5% audit probability, 120 review capacity, 20% experimental models, punishes passivity.</p>
 
                 <div class="pt-4 border-t border-white/[0.06] w-full mt-auto">
                     <div id="tier-bars-medium" class="flex items-end gap-1.5 h-7 mb-2.5">
@@ -669,7 +669,7 @@
                     <span id="tier-status-hard" class="font-mono-data text-[9px] text-custom-text-muted/60 uppercase">STANDBY</span>
                 </div>
                 <h3 class="font-h4 text-on-surface mb-xs">2.5× Stress Regime</h3>
-                <p class="font-body-md text-custom-text-muted text-sm mb-5">10% audit probability, 80 review capacity, 50% experimental start, 1.0× full ops cost.</p>
+                <p id="tier-desc-hard" class="font-body-md text-custom-text-muted text-sm mb-5">10% audit probability, 80 review capacity, 50% experimental start, 1.0× full ops cost.</p>
 
                 <div class="pt-4 border-t border-white/[0.06] w-full mt-auto">
                     <div class="h-7 flex flex-col justify-center mb-2.5">
@@ -1172,6 +1172,16 @@
         if (evalResults.hard?.grpo !== undefined) {
             $("tier-score-hard").textContent = `GRPO BEST: ${Number(evalResults.hard.grpo).toFixed(2)}`;
         }
+        try {
+            const scen = await (await fetch("/api/scenarios")).json();
+            ["easy", "medium", "hard"].forEach((tier) => {
+                const c = scen[tier];
+                const el = $(`tier-desc-${tier}`);
+                if (c && el) {
+                    el.textContent = `${Math.round(c.audit_probability * 100)}% audit probability, ${c.review_capacity_limit} review capacity, ${Math.round(c.experimental_model_ratio * 100)}% experimental start, ${c.review_cost_multiplier}× ops fatigue cost.`;
+                }
+            });
+        } catch (_) {}
     }
 
     async function loadLogFiles() {
