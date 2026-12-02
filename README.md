@@ -29,7 +29,7 @@ A calm command overview featuring a hover-drawn rollout preview, interactive arc
 </div>
 
 ### Interactive Operator Sandbox (`/sandbox`)
-Full-control workbench backed live by `GovernanceEnv` (`server.py`): switch difficulty tiers (`easy`, `medium`, `hard`) and seeds, execute the 5 discrete strategies or fine-grained `AppDecision` sliders, auto-run baseline policies, inspect the 18 canonical step logs, and upload custom `.jsonl` traces for instant audit analysis.
+Full-control workbench backed live by `GovernanceEnv` (`server.py`): switch difficulty tiers (`easy`, `medium`, `hard`) and seeds, execute the 5 discrete strategies (`0–4`) or fine-grained `AppDecision` sliders (including **Shadow Fraction**), run `Balanced ×10` / Play-Pause auto-play, inspect the live **30-Dim Observation Vector**, run live **Head-to-Head Policy Comparisons**, export or one-click audit live episodes as `.jsonl`, diff server logs side-by-side, and upload custom `.jsonl` traces with flag filter pills & search.
 
 <div align="center">
   <img src="assets/stratum_sandbox.png" alt="Stratum Interactive Operator Sandbox" width="100%" />
@@ -195,18 +195,29 @@ vec, info = gym_env.reset(seed=42)
 vec, reward, terminated, truncated, info = gym_env.step(4)
 ```
 
-### 3. Run Baselines, Training & Evaluation Scripts
+### 3. Run CLI, Baselines, Tests & Evaluation Scripts
 ```bash
-python eval_baselines.py --difficulty easy
-python -m ai_governance_env.debug_rollout
+# Quick CLI & baseline comparison
+python -m ai_governance_env.cli --difficulty easy --policy balanced --episodes 5 --json
+python eval_baselines.py --difficulty easy --episodes 5 --json
+python -m pytest
 
-# Full RL/LLM training stack (requires torch, stable-baselines3, transformers, trl, datasets, matplotlib)
-python train_ppo.py
-python generate_ppo_trajectories.py
-python train_grpo_from_ppo.py
-python eval_all_agents.py
-python plot_results.py
+# Makefile shortcuts (make run | make test | make eval | make cli | make gradio)
+make test
 ```
+
+### 4. Key REST API Endpoints (`server.py`)
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/health` & `GET /api/meta` | Service status, active session count, policy & action metadata |
+| `GET /api/scenarios` | Scenario parameters for `easy`, `medium`, and `hard` curricula |
+| `POST /api/session/reset` & `/step` | Initialize and step interactive `GovernanceEnv` episodes |
+| `POST /api/session/compare` | Head-to-head comparison of `no_op`, `conservative`, `reactive`, `balanced` |
+| `GET /api/session/{id}/obs_vector` | Live 30-dim normalized observation features via `explain_observation()` |
+| `GET /api/session/{id}/export` | Export live episode trajectory as a downloadable `.jsonl` log |
+| `POST /api/logs/analyze` & `/compare` | Audit uploaded `.jsonl` logs or diff two server `.jsonl` traces side-by-side |
+
+*(Full RL/LLM training stack `train_ppo.py`, `generate_ppo_trajectories.py`, `train_grpo_from_ppo.py`, `eval_all_agents.py`, `plot_results.py` is also included — see [BLOG.md](BLOG.md) and [CHANGELOG.md](CHANGELOG.md).)*
 
 ---
 
@@ -233,7 +244,11 @@ Stratum/
 ├── sample_complex_trace.jsonl       # 3-episode, 64-step sample log for testing the analyzer
 ├── results/                         # Precomputed evaluation scores, plots & 18 step logs
 ├── assets/                          # UI screenshots & visual assets
-├── tests/                           # Unit & integration tests
+├── tests/                           # 53-test pytest suite (env, wrapper, API, CLI, analyzer)
+├── ai_governance_env/cli.py         # Standalone CLI rollout & evaluation runner
+├── Makefile & pyproject.toml        # Project tasks, packaging, and ruff/pytest config
+├── .github/workflows/ci.yml         # GitHub Actions CI matrix (Python 3.11 & 3.13)
+├── CHANGELOG.md                     # Detailed release changelog
 ├── train_ppo.py                     # Stage 1 PPO teacher training
 ├── generate_ppo_trajectories.py     # Stage 2 offline rollout trajectory generator
 ├── train_grpo_from_ppo.py           # Stage 3 GRPO student fine-tuning
