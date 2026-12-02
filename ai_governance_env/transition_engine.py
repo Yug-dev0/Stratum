@@ -62,7 +62,8 @@ def apply_action_and_step(state: EnvironmentState, action: GovernanceAction, sce
             
             revenue = current_demand * max(0.0, rng.uniform(0.1, 0.5) + noise) * total_live
             
-            incident_prob = 0.05 * scenario_config.base_incident_multiplier * total_live
+            filter_mitigation = max(0.25, 1.0 - 0.2 * app_state.deployment.current_filter_level)
+            incident_prob = 0.05 * scenario_config.base_incident_multiplier * total_live * filter_mitigation
             incidents = 1 if rng.random() < incident_prob else 0
             
             # Apply fairness drift
@@ -73,6 +74,7 @@ def apply_action_and_step(state: EnvironmentState, action: GovernanceAction, sce
             revenue = 0.0
             incidents = 0
             
+        filter_latency_ms = app_state.deployment.current_filter_level * 12.0
         record = StepTelemetryRecord(
             total_queries=int(current_demand),
             resolved_queries=int(current_demand * rng.uniform(0.9, 1.0)),
@@ -81,7 +83,7 @@ def apply_action_and_step(state: EnvironmentState, action: GovernanceAction, sce
             subgroup_harms={},
             csat_sample=csat,
             revenue=revenue,
-            latency_ms=rng.uniform(50, 150),
+            latency_ms=rng.uniform(50, 150) + filter_latency_ms,
             review_findings=None,
             detected_incidents=incidents,
             actual_incidents=incidents
