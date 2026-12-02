@@ -182,3 +182,23 @@ class GovernanceObservation(Observation):
     global_fairness_summary: FairnessSummary
     governance_resource_usage: ResourceUsage
     episode_time_remaining: int
+
+    def summary(self) -> Dict[str, object]:
+        """Return a flat summary dictionary of key telemetry and compliance fields."""
+        app = self.apps[0] if self.apps else None
+        reg = (
+            app.policy_status.regulatory_mode.value
+            if app and hasattr(app.policy_status.regulatory_mode, "value")
+            else (str(app.policy_status.regulatory_mode) if app else "normal")
+        )
+        return {
+            "step_index": self.step_index,
+            "episode_time_remaining": self.episode_time_remaining,
+            "incident_rate": round(float(self.global_incident_summary.incident_rate), 6),
+            "fairness_drift_avg": round(float(self.global_fairness_summary.drift_score_avg), 6),
+            "review_capacity_remaining": int(self.governance_resource_usage.review_capacity_remaining),
+            "avg_csat": round(float(app.recent_kpis.avg_csat), 6) if app else 0.0,
+            "avg_revenue": round(float(app.recent_kpis.avg_revenue), 2) if app else 0.0,
+            "canary_fraction": round(float(app.current_deployment.live_model_traffic), 4) if app else 0.0,
+            "regulatory_mode": reg,
+        }
