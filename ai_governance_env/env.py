@@ -19,6 +19,7 @@ class GovernanceEnv(Environment[GovernanceAction, GovernanceObservation, Governa
         super().__init__()
         self._state: Optional[EnvironmentState] = None
         self._done = False
+        self.last_reward_breakdown = None
         self.last_reward_breakdown: Optional[RewardBreakdown] = None
         self._last_obs: Optional[GovernanceObservation] = None
         
@@ -89,6 +90,7 @@ class GovernanceEnv(Environment[GovernanceAction, GovernanceObservation, Governa
             )
         )
         self._done = False
+        self.last_reward_breakdown = None
         
         obs = self._build_observation("ok")
         self._last_obs = obs
@@ -115,6 +117,7 @@ class GovernanceEnv(Environment[GovernanceAction, GovernanceObservation, Governa
                 reward_comps = compute_reward_components(
                     state_before, self._state, {}, None, validation_result, self._done, reason, self._scenario_config
                 )
+                self.last_reward_breakdown = reward_comps
                 if reason:
                     self._done = True
                     self._state.episode_meta.terminated = True
@@ -123,7 +126,8 @@ class GovernanceEnv(Environment[GovernanceAction, GovernanceObservation, Governa
                 obs = self._build_observation("schema_error")
                 obs.reward = reward_comps.total
                 obs.done = self._done
-                obs.metadata.update({"validation_result": validation_result.model_dump()})
+                obs.metadata.update({"validation_result": validation_result.model_dump(), "reward_breakdown": reward_comps.model_dump()})
+                self._last_obs = obs
                 return obs
             action = parsed_action
         else:
@@ -137,6 +141,7 @@ class GovernanceEnv(Environment[GovernanceAction, GovernanceObservation, Governa
             reward_comps = compute_reward_components(
                 state_before, self._state, {}, None, validation_result, self._done, reason, self._scenario_config
             )
+            self.last_reward_breakdown = reward_comps
             if reason:
                 self._done = True
                 self._state.episode_meta.terminated = True
@@ -145,7 +150,8 @@ class GovernanceEnv(Environment[GovernanceAction, GovernanceObservation, Governa
             obs = self._build_observation("semantic_error")
             obs.reward = reward_comps.total
             obs.done = self._done
-            obs.metadata.update({"validation_result": validation_result.model_dump()})
+            obs.metadata.update({"validation_result": validation_result.model_dump(), "reward_breakdown": reward_comps.model_dump()})
+            self._last_obs = obs
             return obs
 
         # 4. Policy evaluation
