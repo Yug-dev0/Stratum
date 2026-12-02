@@ -469,8 +469,15 @@
 
             <!-- Flagged / Sample Steps -->
             <div class="bg-[#070708] border border-white/[0.06] rounded-lg p-4">
-                <div class="flex justify-between items-center mb-2 font-mono-data text-[10px]">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-2 font-mono-data text-[10px]">
                     <span id="an-rows-title" class="text-tertiary uppercase tracking-wider">SAMPLE_STEPS</span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button data-an-filter="all" class="an-filter-btn px-2 py-0.5 rounded border border-primary/50 bg-primary/15 text-primary text-[9px]">All</button>
+                        <button data-an-filter="warning" class="an-filter-btn px-2 py-0.5 rounded border border-white/10 text-custom-text-muted hover:text-white text-[9px]">Warnings</button>
+                        <button data-an-filter="catastrophic" class="an-filter-btn px-2 py-0.5 rounded border border-white/10 text-custom-text-muted hover:text-white text-[9px]">Catastrophic</button>
+                        <button data-an-filter="invalid" class="an-filter-btn px-2 py-0.5 rounded border border-white/10 text-custom-text-muted hover:text-white text-[9px]">Invalid</button>
+                        <input id="an-row-search" type="text" placeholder="Filter action / EP..." class="bg-[#0d0e11] border border-white/10 rounded px-2 py-0.5 text-[10px] text-on-surface w-36 focus:outline-none focus:border-primary">
+                    </div>
                     <span id="an-meta-tags" class="text-custom-text-muted"></span>
                 </div>
                 <div id="an-rows-list" class="max-h-[200px] overflow-y-auto font-mono-data text-[11px] space-y-1"></div>
@@ -885,7 +892,24 @@
 
         $("an-rows-title").textContent = data.showing_flagged_only ? "FLAGGED_STEPS (WARNINGS / CATASTROPHIC / TERMINATIONS)" : "SAMPLE_STEPS (FIRST 30)";
         $("an-meta-tags").textContent = `AVG_REV $${s.avg_revenue} · MAX_DRIFT ${s.max_fairness_drift}`;
-        $("an-rows-list").innerHTML = (data.rows || []).map((r) => {
+        renderAnalyzerRows();
+    }
+
+    let analyzerFilter = "all";
+    function renderAnalyzerRows() {
+        if (!lastAnalysis) return;
+        const q = ($("an-row-search")?.value || "").trim().toLowerCase();
+        const rows = (lastAnalysis.rows || []).filter((r) => {
+            if (analyzerFilter === "warning" && !r.warning) return false;
+            if (analyzerFilter === "catastrophic" && !r.catastrophic) return false;
+            if (analyzerFilter === "invalid" && !r.invalid) return false;
+            if (q) {
+                const hay = `ep ${r.episode} s${r.step} ${r.action} ${r.termination_reason || ""}`.toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+        $("an-rows-list").innerHTML = rows.map((r) => {
             const badges = [];
             if (r.catastrophic) badges.push(`<span class="px-1.5 py-0.5 rounded bg-error/20 border border-error/40 text-error text-[9px]">CATASTROPHIC</span>`);
             if (r.warning) badges.push(`<span class="px-1.5 py-0.5 rounded bg-tertiary/20 border border-tertiary/40 text-tertiary text-[9px]">WARNING</span>`);
@@ -895,8 +919,22 @@
                 <span class="text-custom-text-muted flex flex-wrap items-center gap-1.5">EP ${r.episode} · S${String(r.step).padStart(3, "0")} · <span class="text-primary">${r.action}</span> ${badges.join(" ")}</span>
                 <span>INC ${r.incident_rate.toFixed(3)} · <span class="${r.reward >= 0 ? "text-secondary" : "text-error"}">${r.reward >= 0 ? "+" : ""}${r.reward.toFixed(2)}</span></span>
             </div>`;
-        }).join("");
+        }).join("") || `<div class="text-custom-text-muted/60 py-2">No steps match current filter.</div>`;
     }
+
+    document.querySelectorAll(".an-filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            analyzerFilter = btn.dataset.anFilter;
+            document.querySelectorAll(".an-filter-btn").forEach((b) => {
+                const active = b.dataset.anFilter === analyzerFilter;
+                b.className = active
+                    ? "an-filter-btn px-2 py-0.5 rounded border border-primary/50 bg-primary/15 text-primary text-[9px]"
+                    : "an-filter-btn px-2 py-0.5 rounded border border-white/10 text-custom-text-muted hover:text-white text-[9px]";
+            });
+            renderAnalyzerRows();
+        });
+    });
+    $("an-row-search").addEventListener("input", renderAnalyzerRows);
 
     document.querySelectorAll(".an-mode-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
