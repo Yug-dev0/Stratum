@@ -353,6 +353,13 @@
             <div id="benchmark-bars" class="space-y-3 font-mono-data text-xs flex-1">
                 <div class="text-custom-text-muted">Loading benchmark data...</div>
             </div>
+            <div class="mt-4 pt-4 border-t border-white/[0.06]">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-2.5">
+                    <span class="text-[9px] font-mono-data text-primary uppercase tracking-[0.18em]">LIVE_HEAD_TO_HEAD // SAME_SEED_SIMULATION</span>
+                    <button id="compare-policies-btn" class="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-[10px] font-mono-data text-primary hover:bg-primary/20 transition-colors">Compare Policies (25 Steps)</button>
+                </div>
+                <div id="policy-compare-panel" class="hidden border border-white/[0.06] rounded bg-[#070708] p-2.5 font-mono-data text-[10px] overflow-x-auto"></div>
+            </div>
         </div>
     </section>
 
@@ -963,6 +970,44 @@
     $("log-file-select").addEventListener("change", (e) => loadLogPreview(e.target.value));
     $("refresh-logs-btn").addEventListener("click", loadLogFiles);
     $("analyze-selected-btn").addEventListener("click", analyzeSelectedServerLog);
+    $("compare-policies-btn").addEventListener("click", async () => {
+        const panel = $("policy-compare-panel");
+        panel.classList.remove("hidden");
+        panel.innerHTML = `<div class="text-custom-text-muted">Running 4 policies head-to-head on ${currentDifficulty.toUpperCase()} seed ${$("seed-input").value || 42}...</div>`;
+        const res = await fetch("/api/session/compare", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ difficulty: currentDifficulty, seed: Number($("seed-input").value || 42), steps: 25 }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            panel.innerHTML = `<div class="text-error">Comparison failed: ${esc(data.detail || "error")}</div>`;
+            return;
+        }
+        panel.innerHTML = `
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="text-[#808490] border-b border-white/[0.06]">
+                        <th class="py-1 pr-2">POLICY</th>
+                        <th class="py-1 px-2 text-right">REWARD</th>
+                        <th class="py-1 px-2 text-right">AVG_INC</th>
+                        <th class="py-1 px-2 text-right">CSAT</th>
+                        <th class="py-1 pl-2 text-right">STEPS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${data.comparison.map((c, idx) => `
+                        <tr class="border-b border-white/[0.03] ${idx === 0 ? "text-secondary" : "text-on-surface"}">
+                            <td class="py-1 pr-2 uppercase">${esc(c.policy)}${idx === 0 ? " ★" : ""}</td>
+                            <td class="py-1 px-2 text-right">${c.total_reward >= 0 ? "+" : ""}${Number(c.total_reward).toFixed(2)}</td>
+                            <td class="py-1 px-2 text-right">${Number(c.avg_incident_rate).toFixed(4)}</td>
+                            <td class="py-1 px-2 text-right">${Number(c.avg_csat).toFixed(3)}</td>
+                            <td class="py-1 pl-2 text-right">${c.steps}${c.done ? " (done)" : ""}</td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>`;
+    });
 
     const fileInput = $("jsonl-file-input");
     const dropzone = $("jsonl-dropzone");
