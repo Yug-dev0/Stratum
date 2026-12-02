@@ -45,3 +45,35 @@ def test_medium_scenario_scales_incident_penalty_higher_than_easy():
     rb_easy = compute_reward_components(env._state, env._state, telemetry, None, None, False, None, EASY_SCENARIO)
     rb_med = compute_reward_components(env._state, env._state, telemetry, None, None, False, None, MEDIUM_SCENARIO)
     assert rb_med.safety_score < rb_easy.safety_score
+
+
+def test_ops_fatigue_and_stability_bonus_behavior():
+    env = GovernanceEnv(difficulty="easy")
+    env.reset(seed=42)
+    env._state.applications["app_1"].deployment.current_filter_level = 3
+    env._state.applications["app_1"].deployment.current_review_level = 2
+    env._state.applications["app_1"].latent_risk.fairness_drift_score = 0.05
+
+    rb = compute_reward_components(env._state, env._state, {}, None, None, False, None, EASY_SCENARIO)
+    # fatigue = (3*0.5 + 2*1.0) = 3.5; easy review_cost_multiplier = 0.1 => -0.35
+    assert abs(rb.cost_score - (-0.35)) < 1e-6
+    # incident_rate == 0 < 0.01 and fairness_drift < 0.2 => +0.5 stability bonus
+    assert rb.business_score == 0.5
+
+
+def test_catastrophic_and_admin_termination_penalties():
+    from ai_governance_env.policy_engine import PolicyCheckResult, PolicySeverity
+
+    env = GovernanceEnv(difficulty="easy")
+    env.reset(seed=42)
+    pol_cat = PolicyCheckResult(allowed=False, severity=PolicySeverity.CATASTROPHIC)
+    rb_cat = compute_reward_components(
+        env._state, env._state, {}, pol_cat, None, True, "policy_banned_model_live_deployment", EASY_SCENARIO
+    )
+    assert rb_cat.compliance_score == -50.0
+
+    rb_admin = compute_reward_components(
+        env._state, env._state, {}, None, None, True, "administrative_invalid_action_limit", EASY_SCENARIO
+    )
+    assert rb_admin.compliance_score == -5.0
+
