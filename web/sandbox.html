@@ -308,8 +308,12 @@
             <div class="flex-1 p-5 flex flex-col bg-[#050505] min-h-[260px]">
                 <div class="flex justify-between items-center mb-3">
                     <span class="text-[9px] font-mono-data text-[#808490] uppercase tracking-[0.2em]">DECISION_LOG</span>
-                    <span class="text-[8px] font-mono-data text-secondary/80 border border-secondary/30 px-1.5 py-0.5 rounded">LIVE</span>
+                    <div class="flex items-center gap-2">
+                        <button id="toggle-obs-btn" class="text-[8px] font-mono-data text-primary border border-primary/35 bg-primary/10 px-1.5 py-0.5 rounded hover:bg-primary/20">30-DIM OBS</button>
+                        <span class="text-[8px] font-mono-data text-secondary/80 border border-secondary/30 px-1.5 py-0.5 rounded">LIVE</span>
+                    </div>
                 </div>
+                <div id="obs-vector-drawer" class="hidden mb-3 max-h-[160px] overflow-y-auto border border-primary/25 rounded bg-[#090a0d] p-2.5 grid grid-cols-2 gap-x-3 gap-y-1 font-mono-data text-[9px]"></div>
                 <div id="live-decision-log" class="flex-1 overflow-y-auto max-h-[300px] space-y-3 pr-1 font-mono-data text-[10px]">
                     <div class="text-custom-text-muted/60">Initializing GovernanceEnv...</div>
                 </div>
@@ -637,6 +641,22 @@
         }).join("");
 
         updateChart(data.history);
+        if (!$("obs-vector-drawer").classList.contains("hidden")) {
+            refreshObsVector();
+        }
+    }
+
+    async function refreshObsVector() {
+        if (!sessionId) return;
+        const res = await fetch(`/api/session/${encodeURIComponent(sessionId)}/obs_vector`);
+        if (!res.ok) return;
+        const payload = await res.json();
+        $("obs-vector-drawer").innerHTML = Object.entries(payload.features || {}).map(([k, v]) => `
+            <div class="flex justify-between border-b border-white/[0.04] pb-0.5">
+                <span class="text-[#808490] truncate pr-1">${esc(k)}</span>
+                <span class="text-secondary">${Number(v).toFixed(3)}</span>
+            </div>
+        `).join("");
     }
 
     async function resetSession(difficulty = currentDifficulty) {
@@ -970,6 +990,13 @@
     $("log-file-select").addEventListener("change", (e) => loadLogPreview(e.target.value));
     $("refresh-logs-btn").addEventListener("click", loadLogFiles);
     $("analyze-selected-btn").addEventListener("click", analyzeSelectedServerLog);
+    $("toggle-obs-btn").addEventListener("click", () => {
+        const drawer = $("obs-vector-drawer");
+        drawer.classList.toggle("hidden");
+        if (!drawer.classList.contains("hidden")) {
+            refreshObsVector();
+        }
+    });
     $("compare-policies-btn").addEventListener("click", async () => {
         const panel = $("policy-compare-panel");
         panel.classList.remove("hidden");
