@@ -137,6 +137,10 @@
                         <input id="ctrl-canary" type="range" min="0" max="100" value="50" class="w-full accent-[#50d8e9]">
                     </div>
                     <div>
+                        <div class="flex justify-between text-[#A6AAB5] mb-1"><span>SHADOW FRACTION</span><span id="val-shadow">10%</span></div>
+                        <input id="ctrl-shadow" type="range" min="0" max="100" value="10" class="w-full accent-[#60a5fa]">
+                    </div>
+                    <div>
                         <div class="flex justify-between text-[#A6AAB5] mb-1"><span>SAFETY FILTER LEVEL</span><span id="val-filter">L2</span></div>
                         <input id="ctrl-filter" type="range" min="0" max="3" value="2" class="w-full accent-[#bec2ff]">
                     </div>
@@ -249,6 +253,7 @@
                         <button data-policy="no_op" data-steps="10" class="policy-btn px-2.5 py-1 rounded border border-white/10 text-[10px] font-mono-data text-[#A6AAB5] hover:text-white hover:border-white/30">No-Op ×10</button>
                         <button data-policy="conservative" data-steps="10" class="policy-btn px-2.5 py-1 rounded border border-white/10 text-[10px] font-mono-data text-[#A6AAB5] hover:text-white hover:border-white/30">Conservative ×10</button>
                         <button data-policy="reactive" data-steps="10" class="policy-btn px-2.5 py-1 rounded border border-white/10 text-[10px] font-mono-data text-[#A6AAB5] hover:text-white hover:border-white/30">Reactive ×10</button>
+                        <button data-policy="balanced" data-steps="10" class="policy-btn px-2.5 py-1 rounded border border-primary/35 bg-primary/10 text-[10px] font-mono-data text-primary hover:bg-primary/20">Balanced ×10</button>
                         <button data-policy="reactive" data-steps="100" class="policy-btn ml-auto px-3 py-1 rounded border border-secondary/35 bg-secondary/10 text-[10px] font-mono-data text-secondary hover:bg-secondary/20">Finish Episode (Reactive)</button>
                     </div>
                 </div>
@@ -910,6 +915,7 @@
     }
 
     $("ctrl-canary").addEventListener("input", (e) => { $("val-canary").textContent = `${e.target.value}%`; });
+    $("ctrl-shadow").addEventListener("input", (e) => { $("val-shadow").textContent = `${e.target.value}%`; });
     $("ctrl-filter").addEventListener("input", (e) => { $("val-filter").textContent = `L${e.target.value}`; });
     $("ctrl-review").addEventListener("input", (e) => { $("val-review").textContent = `${e.target.value}%`; });
 
@@ -917,6 +923,7 @@
         stepSession({
             custom_decision: {
                 canary_fraction: Number($("ctrl-canary").value) / 100,
+                shadow_fraction: Number($("ctrl-shadow").value) / 100,
                 safety_filter_level: Number($("ctrl-filter").value),
                 human_review_rate: Number($("ctrl-review").value) / 100,
             },
