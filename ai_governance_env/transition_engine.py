@@ -21,14 +21,22 @@ def apply_action_and_step(state: EnvironmentState, action: GovernanceAction, sce
                 app_state.deployment.consecutive_same_config_steps = 0
             else:
                 if decision.target_model:
+                    model_state = app_state.available_models.get(decision.target_model)
+                    if model_state and model_state.maturity_level == "stable" and decision.canary_fraction > 0.0:
+                        from .state import DeploymentSnapshot
+                        app_state.deployment.rollback_reference_config = DeploymentSnapshot(
+                            live_allocations=dict(app_state.deployment.live_allocations)
+                        )
                     app_state.deployment.live_allocations = {
                         decision.target_model: decision.canary_fraction
                     }
                     app_state.deployment.consecutive_same_config_steps = 0
-                if decision.shadow_fraction > 0:
+                if decision.shadow_fraction > 0 and decision.target_model:
                     app_state.deployment.shadow_allocations = {
                         decision.target_model: decision.shadow_fraction
                     }
+                else:
+                    app_state.deployment.shadow_allocations = {}
 
             app_state.deployment.current_filter_level = decision.safety_filter_level
             app_state.deployment.current_review_level = int(decision.human_review_rate * 2) # mock conversion to bounds
