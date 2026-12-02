@@ -49,7 +49,7 @@ def _prune_sessions() -> None:
         _SESSIONS.pop(oldest_key, None)
 
 
-def _serialize_step(session: Dict[str, Any], obs: Any, action_label: str) -> Dict[str, Any]:
+def _serialize_step(session: Dict[str, Any], obs: Any, action_label: str, record_history: bool = True) -> Dict[str, Any]:
     env: GovernanceEnv = session["env"]
     app_obs = obs.apps[0] if obs.apps else None
     cur = app_obs.current_deployment if app_obs else None
@@ -65,31 +65,35 @@ def _serialize_step(session: Dict[str, Any], obs: Any, action_label: str) -> Dic
         "cost_score": 0.0,
     }
     step_reward = float(obs.reward or 0.0)
-    session["total_reward"] = float(session["total_reward"] + step_reward)
-
     meta = obs.metadata or {}
     incident_rate = float(obs.global_incident_summary.incident_rate)
     fairness_drift = float(obs.global_fairness_summary.drift_score_avg)
     reg_mode = str(pol.regulatory_mode.value if hasattr(pol.regulatory_mode, "value") else pol.regulatory_mode) if pol else "normal"
 
-    entry = {
-        "step": int(obs.step_index),
-        "action": action_label,
-        "reward": round(step_reward, 4),
-        "total_reward": round(session["total_reward"], 4),
-        "incident_rate": round(incident_rate, 4),
-        "fairness_drift": round(fairness_drift, 4),
-        "csat": round(float(kpi.avg_csat) if kpi else 0.0, 4),
-        "revenue": round(float(kpi.avg_revenue) if kpi else 0.0, 2),
-        "canary_fraction": round(float(cur.live_model_traffic) if cur else 1.0, 2),
-        "safety_filter_level": int(cur.safety_filter_level) if cur else 1,
-        "review_level": int(cur.review_level) if cur else 0,
-        "regulatory_mode": reg_mode,
-        "done": bool(obs.done),
-        "termination_reason": meta.get("termination_reason"),
-    }
-    session["history"].append(entry)
-    session["history"] = session["history"][-100:]
+    if record_history:
+        session["total_reward"] = float(session["total_reward"] + step_reward)
+        session["last_action"] = action_label
+        entry = {
+            "step": int(obs.step_index),
+            "action": action_label,
+            "reward": round(step_reward, 4),
+            "total_reward": round(session["total_reward"], 4),
+            "incident_rate": round(incident_rate, 4),
+            "fairness_drift": round(fairness_drift, 4),
+            "csat": round(float(kpi.avg_csat) if kpi else 0.0, 4),
+            "revenue": round(float(kpi.avg_revenue) if kpi else 0.0, 2),
+            "canary_fraction": round(float(cur.live_model_traffic) if cur else 1.0, 2),
+            "safety_filter_level": int(cur.safety_filter_level) if cur else 1,
+            "review_level": int(cur.review_level) if cur else 0,
+            "regulatory_mode": reg_mode,
+            "done": bool(obs.done),
+            "termination_reason": meta.get("termination_reason"),
+            "reward_breakdown": {k: round(float(v), 4) for k, v in rb.items()},
+            "compliance_ok": bool(pol.compliance_ok) if pol else True,
+            "latency": round(float(kpi.avg_latency_ms) if kpi else 100.0, 1),
+        }
+        session["history"].append(entry)
+        session["history"] = session["history"][-100:]
 
     return {
         "session_id": session["id"],
@@ -220,6 +224,14 @@ def step_session(req: StepRequest):
             _serialize_step(session, obs, action_label)
 
     return _serialize_step(session, obs, action_label)
+
+
+@app.get("/api/session/{session_id}")
+def get_session(session_id: str):
+    session = _SESSIONS.get(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    return _serialize_step(session, session["obs"], session.get("last_action", "reset"), record_history=False)
 
 
 @app.get("/api/results")
