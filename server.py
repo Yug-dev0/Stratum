@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from ai_governance_env.env import GovernanceEnv
-from ai_governance_env.gym_wrapper import ACTION_NAMES, build_action_template
+from ai_governance_env.gym_wrapper import ACTION_NAMES, build_action_template, explain_observation
 from ai_governance_env.scenarios import SCENARIOS
 
 ROOT = Path(__file__).resolve().parent
@@ -269,6 +269,15 @@ def get_session(session_id: str):
     if not session:
         raise HTTPException(status_code=404, detail="Session not found.")
     return _serialize_step(session, session["obs"], session.get("last_action", "reset"), record_history=False)
+
+
+@app.get("/api/session/{session_id}/obs_vector")
+def get_session_obs_vector(session_id: str):
+    session = _SESSIONS.get(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    features = explain_observation(session["obs"], difficulty=session["difficulty"])
+    return {"session_id": session_id, "difficulty": session["difficulty"], "dim": len(features), "features": features}
 
 
 @app.get("/api/session/{session_id}/export")
