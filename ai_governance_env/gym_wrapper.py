@@ -81,6 +81,45 @@ def build_action_template(action_id: int, obs) -> GovernanceAction:
 DIFFICULTY_ONE_HOT = {"easy": [1, 0, 0], "medium": [0, 1, 0], "hard": [0, 0, 1]}
 OBS_DIM = 30  # padded fixed size
 
+OBS_FEATURE_NAMES = [
+    "live_model_traffic",
+    "safety_filter_level_norm",
+    "review_level_norm",
+    "live_model_stable_flag",
+    "avg_revenue_norm",
+    "avg_csat",
+    "avg_latency_norm",
+    "conversion_rate",
+    "app_incident_rate",
+    "high_severity_incidents_norm",
+    "fairness_alert_flag",
+    "app_review_capacity_norm",
+    "global_incident_rate",
+    "critical_incidents_norm",
+    "fairness_drift_avg",
+    "any_fairness_drifts_flag",
+    "review_capacity_remaining_norm",
+    "shadow_capacity_remaining_norm",
+    "episode_time_remaining_norm",
+    "step_index_norm",
+    "difficulty_easy",
+    "difficulty_medium",
+    "difficulty_hard",
+    "reserved_23",
+    "reserved_24",
+    "reserved_25",
+    "reserved_26",
+    "reserved_27",
+    "reserved_28",
+    "reserved_29",
+]
+
+
+def explain_observation(obs, difficulty: str = "easy") -> Dict[str, float]:
+    """Return a labeled dictionary mapping all 30 observation features to their float values."""
+    vec = obs_to_vector(obs, difficulty)
+    return {name: round(float(val), 6) for name, val in zip(OBS_FEATURE_NAMES, vec)}
+
 
 def obs_to_vector(obs, difficulty: str = "easy") -> np.ndarray:
     """Convert a GovernanceObservation to a fixed-length float32 numpy vector."""
@@ -217,7 +256,14 @@ class GovernanceGymEnv(gym.Env):
             "termination_reason"
         ) in {"catastrophic_failure", "policy_banned_model_live_deployment"}
 
+        reg_mode = (
+            str(app_obs.policy_status.regulatory_mode.value)
+            if app_obs and hasattr(app_obs.policy_status.regulatory_mode, "value")
+            else (str(app_obs.policy_status.regulatory_mode) if app_obs else "normal")
+        )
         info = {
+            "step_index": int(self._current_obs.step_index),
+            "regulatory_mode": reg_mode,
             "action_name": ACTION_NAMES[action],
             "termination_reason": self._current_obs.metadata.get("termination_reason"),
             "reward_components": reward_components,
