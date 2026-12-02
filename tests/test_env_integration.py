@@ -50,6 +50,38 @@ def test_catastrophic_termination_and_post_step():
     assert obs2.metadata.get("lifecycle_error") is True
     assert env.state().step_count == 0 # did not progress
 
+
+def test_three_strike_invalid_schema_terminates_and_reset_recovers():
+    env = GovernanceEnv(difficulty="easy")
+    env.reset(seed=10)
+    bad = {"app_decisions": "not-a-dict"}
+
+    o1 = env.step(bad)
+    o2 = env.step(bad)
+    assert not o1.done and not o2.done
+    o3 = env.step(bad)
+    assert o3.done
+    assert env.last_reward_breakdown is not None
+
+    env.reset(seed=10)
+    assert env.last_reward_breakdown is None
+    ok = env.run_policy_step("balanced")
+    assert not ok.done
+    assert ok.step_index == 1
+
+
+def test_balanced_policy_completes_full_easy_episode():
+    env = GovernanceEnv(difficulty="easy")
+    env.reset(seed=42)
+    steps = 0
+    done = False
+    while not done:
+        obs = env.run_policy_step("balanced")
+        steps += 1
+        done = obs.done
+    assert steps == 100
+    assert env._state.episode_meta.termination_reason == "max_steps_reached"
+
 if __name__ == "__main__":
     test_catastrophic_termination_and_post_step()
     print("test_env_integration passed.")
