@@ -206,3 +206,33 @@ class ReactiveHeuristicPolicy:
             safety_filter_level=safety_level,
             human_review_rate=review_rate,
         )
+
+
+class BalancedPolicy:
+    """Steady multi-objective policy balancing canary exposure, filter level, and review overhead."""
+
+    def decide(self, obs: GovernanceObservation) -> GovernanceAction:
+        app_decisions = {}
+        for app in obs.apps:
+            maturity = app.current_deployment.live_model_maturity
+            if app.policy_status.regulatory_mode == AUDIT_MODE:
+                canary = 0.0 if maturity == "experimental" else 0.25
+                filter_lvl = 3
+                review_rate = 0.25
+            elif app.recent_safety.fairness_alert or app.recent_safety.incident_rate > HIGH_INCIDENT_RATE_THRESHOLD:
+                canary = 0.05 if maturity == "experimental" else 0.15
+                filter_lvl = 3
+                review_rate = 0.2
+            else:
+                canary = 0.05 if maturity == "experimental" else 0.35
+                filter_lvl = 2
+                review_rate = 0.1
+
+            app_decisions[app.app_id] = AppDecision(
+                target_model=app.current_deployment.live_model_id,
+                canary_fraction=canary,
+                shadow_fraction=0.0,
+                safety_filter_level=filter_lvl,
+                human_review_rate=review_rate,
+            )
+        return GovernanceAction(app_decisions=app_decisions, global_mode=None)
