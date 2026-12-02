@@ -99,6 +99,10 @@ def apply_action_and_step(state: EnvironmentState, action: GovernanceAction, sce
             "total_queries": current_demand
         }
 
+        if app_state.deployment.current_review_level > 0 and state.resources.review_capacity_remaining > 0:
+            consumed = min(state.resources.review_capacity_remaining, app_state.deployment.current_review_level)
+            state.resources.review_capacity_remaining -= consumed
+
     # 3. Post sequence
     state.episode_meta.step_index += 1
     
