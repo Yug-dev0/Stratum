@@ -817,7 +817,7 @@
                 <span class="font-mono-data text-[10px] text-[#9A9DA3] tracking-[0.2em] uppercase ml-2">Stratum · Built by Yug Patel</span>
             </div>
             <div class="flex gap-lg items-center">
-                <span class="text-[10px] font-mono-data text-[#9A9DA3]/60 uppercase tracking-widest">System Status: Optimal</span>
+                <span id="footer-health-status" class="text-[10px] font-mono-data text-[#9A9DA3]/60 uppercase tracking-widest">System Status: Optimal</span>
                 <div class="w-1.5 h-1.5 rounded-full bg-secondary shadow-[0_0_8px_rgba(80,216,233,0.5)]"></div>
             </div>
         </div>
@@ -1540,6 +1540,12 @@
     })();
     loadBenchmarks();
     loadLogFiles();
+    fetch("/api/health").then((r) => r.json()).then((h) => {
+        const el = $("footer-health-status");
+        if (el && h?.status) {
+            el.textContent = `System Status: ${String(h.status).toUpperCase()} · ${h.service || "Stratum"}`;
+        }
+    }).catch(() => {});
 })();
 </script>
 </body>
