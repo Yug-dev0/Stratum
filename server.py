@@ -583,15 +583,50 @@ async def analyze_uploaded_log(file: UploadFile = File(...)):
     return _analyze_jsonl_lines(text.splitlines(), file.filename or "uploaded.jsonl")
 
 
-@app.get("/api/logs/{filename}/analyze")
-def analyze_existing_log(filename: str):
+class LogCompareRequest(BaseModel):
+    file_a: str
+    file_b: str
+
+
+def _safe_log_path(filename: str) -> Path:
     if "/" in filename or "\\" in filename or ".." in filename:
         raise HTTPException(status_code=400, detail="Invalid filename")
     path = STEP_LOGS_DIR / filename
     if not path.exists() or not path.is_file():
-        raise HTTPException(status_code=404, detail="Log file not found")
+        raise HTTPException(status_code=404, detail=f"Log file not found: {filename}")
+    return path
+
+
+@app.get("/api/logs/{filename}/analyze")
+def analyze_existing_log(filename: str):
+    path = _safe_log_path(filename)
     with path.open("r", encoding="utf-8") as f:
         return _analyze_jsonl_lines(f.read().splitlines(), filename)
+
+
+@app.post("/api/logs/compare")
+def compare_server_logs(req: LogCompareRequest):
+    """Compare two server JSONL trace files side-by-side."""
+    path_a = _safe_log_path(req.file_a)
+    path_b = _safe_log_path(req.file_b)
+    with path_a.open("r", encoding="utf-8") as fa:
+        rep_a = _analyze_jsonl_lines(fa.read().splitlines(), req.file_a)
+    with path_b.open("r", encoding="utf-8") as fb:
+        rep_b = _analyze_jsonl_lines(fb.read().splitlines(), req.file_b)
+
+    sa, sb = rep_a["summary"], rep_b["summary"]
+    return {
+        "file_a": sa,
+        "file_b": sb,
+        "flags_a": rep_a["safety_flags"],
+        "flags_b": rep_b["safety_flags"],
+        "delta": {
+            "mean_episode_reward": round(sb["mean_episode_reward"] - sa["mean_episode_reward"], 4),
+            "compliance_rate_pct": round(sb["compliance_rate_pct"] - sa["compliance_rate_pct"], 1),
+            "avg_csat": round(sb["avg_csat"] - sa["avg_csat"], 4),
+            "max_incident_rate": round(sb["max_incident_rate"] - sa["max_incident_rate"], 4),
+        },
+    }
 
 
 if __name__ == "__main__":
