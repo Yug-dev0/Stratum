@@ -106,15 +106,23 @@ def apply_action_and_step(state: EnvironmentState, action: GovernanceAction, sce
     # 3. Post sequence
     state.episode_meta.step_index += 1
     
-    # Random audit check / decay
+    # Random audit / strict regulatory mode transitions
     from .enums import RegulatoryMode
     if state.portfolio.global_policy_mode == RegulatoryMode.UNDER_AUDIT:
         if rng.random() < 0.2:  # 20% chance to exit audit natively
             state.portfolio.global_policy_mode = RegulatoryMode.NORMAL
             state.portfolio.external_audit_active = False
+    elif state.portfolio.global_policy_mode == RegulatoryMode.STRICT:
+        if rng.random() < scenario_config.audit_probability:
+            state.portfolio.global_policy_mode = RegulatoryMode.UNDER_AUDIT
+            state.portfolio.external_audit_active = True
+        elif rng.random() < 0.25:
+            state.portfolio.global_policy_mode = RegulatoryMode.NORMAL
     elif rng.random() < scenario_config.audit_probability:
         state.portfolio.global_policy_mode = RegulatoryMode.UNDER_AUDIT
         state.portfolio.external_audit_active = True
+    elif rng.random() < getattr(scenario_config, "strict_mode_probability", 0.0):
+        state.portfolio.global_policy_mode = RegulatoryMode.STRICT
     
     return state, observed_telemetry
 
