@@ -73,4 +73,58 @@ def test_session_step_error_handling():
 
     sid = client.post("/api/session/reset", json={"difficulty": "easy", "seed": 1}).json()["session_id"]
     assert client.post("/api/session/step", json={"session_id": sid}).status_code == 400
+    bad_num = client.post(
+        "/api/session/step",
+        json={"session_id": sid, "custom_decision": {"canary_fraction": "not-a-float"}},
+    )
+    assert bad_num.status_code == 400
+
+
+def test_meta_and_scenarios_endpoints():
+    meta_res = client.get("/api/meta")
+    assert meta_res.status_code == 200
+    meta = meta_res.json()
+    assert meta["obs_dim"] == 30
+    assert "balanced" in meta["policies"]
+
+    scen_res = client.get("/api/scenarios")
+    assert scen_res.status_code == 200
+    scen = scen_res.json()
+    assert {"easy", "medium", "hard"}.issubset(scen.keys())
+    assert scen["hard"]["base_incident_multiplier"] > scen["easy"]["base_incident_multiplier"]
+
+
+def test_session_get_export_obs_vector_and_compare():
+    sid = client.post("/api/session/reset", json={"difficulty": "easy", "seed": 42}).json()["session_id"]
+    client.post("/api/session/step", json={"session_id": sid, "policy": "balanced", "steps": 3})
+
+    get_res = client.get(f"/api/session/{sid}")
+    assert get_res.status_code == 200
+    assert get_res.json()["step_index"] == 3
+
+    vec_res = client.get(f"/api/session/{sid}/obs_vector")
+    assert vec_res.status_code == 200
+    vec = vec_res.json()
+    assert vec["dim"] == 30
+    assert len(vec["features"]) == 30
+
+    exp_res = client.get(f"/api/session/{sid}/export")
+    assert exp_res.status_code == 200
+    assert len(exp_res.text.strip().splitlines()) == 3
+
+    cmp_res = client.post("/api/session/compare", json={"difficulty": "easy", "seed": 42, "steps": 10})
+    assert cmp_res.status_code == 200
+    cmp_list = cmp_res.json()["comparison"]
+    assert {item["policy"] for item in cmp_list} == {"no_op", "conservative", "reactive", "balanced"}
+
+
+def test_logs_compare_endpoint():
+    files = client.get("/api/logs").json()["files"]
+    if len(files) >= 2:
+        res = client.post("/api/logs/compare", json={"file_a": files[0], "file_b": files[1]})
+        assert res.status_code == 200
+        body = res.json()
+        assert {"file_a", "file_b", "delta"}.issubset(body.keys())
+    bad = client.post("/api/logs/compare", json={"file_a": "missing_a.jsonl", "file_b": files[0]})
+    assert bad.status_code == 404
 

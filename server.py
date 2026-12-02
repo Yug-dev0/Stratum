@@ -665,7 +665,12 @@ def compare_server_logs(req: LogCompareRequest):
 
 
 if __name__ == "__main__":
+    import argparse
     import os
     import uvicorn
-    port = int(os.environ.get("PORT", 8088))
-    uvicorn.run("server:app", host="127.0.0.1", port=port, reload=False)
+
+    parser = argparse.ArgumentParser(description="Run the Stratum Command Platform FastAPI server.")
+    parser.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", 8088)))
+    args = parser.parse_args()
+    uvicorn.run("server:app", host=args.host, port=args.port, reload=False)
