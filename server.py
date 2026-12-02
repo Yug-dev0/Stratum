@@ -1,5 +1,6 @@
 """FastAPI backend serving the Stratum landing page and interactive GovernanceEnv API."""
 
+from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 import json
@@ -151,6 +152,11 @@ def serve_sandbox():
 @app.get("/api/health")
 def health():
     return {"status": "optimal", "service": "Stratum"}
+
+
+@app.get("/api/scenarios")
+def get_scenarios():
+    return {name: asdict(cfg) for name, cfg in SCENARIOS.items()}
 
 
 @app.post("/api/session/reset")
