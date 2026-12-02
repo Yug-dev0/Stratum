@@ -66,3 +66,33 @@ def test_assert_invariants_rejects_over_allocated_traffic():
     env._state.applications["app_1"].deployment.live_allocations = {"model_a": 1.2}
     with pytest.raises(ValueError, match="live traffic"):
         assert_invariants(env._state)
+
+
+def test_deterministic_seeding_and_review_capacity_consumption():
+    env1 = GovernanceEnv(difficulty="medium")
+    env2 = GovernanceEnv(difficulty="medium")
+    obs1 = env1.reset(seed=77)
+    obs2 = env2.reset(seed=77)
+    assert obs1.summary() == obs2.summary()
+
+    for _ in range(5):
+        o1 = env1.run_policy_step("conservative")
+        o2 = env2.run_policy_step("conservative")
+        assert o1.reward == o2.reward
+        assert o1.summary() == o2.summary()
+
+    assert env1._state.resources.review_capacity_remaining <= 120
+
+
+def test_strict_regulatory_mode_triggers_when_probability_is_one():
+    from dataclasses import replace
+    from ai_governance_env.enums import RegulatoryMode
+
+    env = GovernanceEnv(difficulty="easy")
+    env.reset(seed=42)
+    env._state.portfolio.global_policy_mode = RegulatoryMode.NORMAL
+    cfg = replace(EASY_SCENARIO, audit_probability=0.0, strict_mode_probability=1.0)
+    action = GovernanceAction(app_decisions={})
+    state, _ = apply_action_and_step(env._state, action, cfg)
+    assert state.portfolio.global_policy_mode == RegulatoryMode.STRICT
+
