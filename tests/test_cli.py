@@ -18,3 +18,23 @@ def test_cli_main_json_output(capsys):
     payload = json.loads(captured.out)
     assert payload["difficulty"] == "easy"
     assert "balanced" in payload["results"]
+
+
+def test_cli_adaptive_and_export_jsonl_roundtrip(tmp_path):
+    from ai_governance_env.analyzer import analyze_jsonl_lines
+
+    out_file = tmp_path / "cli_trace.jsonl"
+    rc = main([
+        "--difficulty", "easy",
+        "--policy", "adaptive",
+        "--episodes", "2",
+        "--steps", "10",
+        "--export-jsonl", str(out_file),
+        "--json",
+    ])
+    assert rc == 0
+    assert out_file.exists()
+    rep = analyze_jsonl_lines(out_file.read_text(encoding="utf-8").splitlines(), out_file.name)
+    assert rep["summary"]["parsed_steps"] == 20
+    assert rep["summary"]["episodes"] == 2
+    assert rep["summary"]["algos"] == ["adaptive"]
