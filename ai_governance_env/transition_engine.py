@@ -102,6 +102,13 @@ def apply_action_and_step(state: EnvironmentState, action: GovernanceAction, sce
         if app_state.deployment.current_review_level > 0 and state.resources.review_capacity_remaining > 0:
             consumed = min(state.resources.review_capacity_remaining, app_state.deployment.current_review_level)
             state.resources.review_capacity_remaining -= consumed
+            mitigation = max(0.85, 1.0 - 0.05 * app_state.deployment.current_review_level)
+            app_state.latent_risk.fairness_drift_score *= mitigation
+
+        total_shadow = sum(app_state.deployment.shadow_allocations.values())
+        if total_shadow > 0 and state.resources.shadow_capacity_remaining > 0:
+            shadow_cost = min(state.resources.shadow_capacity_remaining, max(1, round(total_shadow * 5)))
+            state.resources.shadow_capacity_remaining -= shadow_cost
 
     # 3. Post sequence
     state.episode_meta.step_index += 1
