@@ -236,3 +236,69 @@ class BalancedPolicy:
                 human_review_rate=review_rate,
             )
         return GovernanceAction(app_decisions=app_decisions, global_mode=None)
+
+
+class AdaptivePolicy:
+    """Dynamic risk-aware policy scaling canary, shadow eval, filter level, and review rate."""
+
+    def decide(self, obs: GovernanceObservation) -> GovernanceAction:
+        app_decisions = {}
+        rcr = obs.governance_resource_usage.review_capacity_remaining
+        scr = obs.governance_resource_usage.shadow_capacity_remaining
+        global_drift = obs.global_fairness_summary.drift_score_avg
+
+        for app in obs.apps:
+            cur = app.current_deployment
+            saf = app.recent_safety
+            mode = app.policy_status.regulatory_mode
+            maturity = cur.live_model_maturity
+            live_canary = float(cur.live_model_traffic)
+
+            shadow = 0.1 if (maturity == "experimental" and scr > 5) else 0.0
+            if mode == AUDIT_MODE:
+                canary = 0.0 if maturity == "experimental" else min(0.2, live_canary)
+                filter_lvl = 3
+                review_rate = 0.25 if rcr > 15 else 0.05
+                shadow = 0.15 if scr > 5 else 0.0
+            elif mode == RegulatoryMode.STRICT or saf.high_severity_incidents > 0 or saf.incident_rate > HIGH_INCIDENT_RATE_THRESHOLD:
+                canary = MAX_EXPERIMENTAL_CANARY if maturity == "experimental" else min(0.35, max(0.1, live_canary - 0.15))
+                filter_lvl = 3
+                review_rate = 0.25 if rcr > 20 else 0.05
+            elif saf.fairness_alert or global_drift > 0.35:
+                canary = MAX_EXPERIMENTAL_CANARY if maturity == "experimental" else min(0.5, live_canary)
+                filter_lvl = 2
+                review_rate = 0.2 if rcr > 15 else 0.05
+            elif saf.incident_rate <= LOW_INCIDENT_RATE_THRESHOLD:
+                canary = MAX_EXPERIMENTAL_CANARY if maturity == "experimental" else min(0.85, max(0.35, live_canary + 0.15))
+                filter_lvl = 1 if saf.incident_rate < 0.005 else 2
+                review_rate = 0.05 if rcr > 10 else 0.0
+            else:
+                canary = MAX_EXPERIMENTAL_CANARY if maturity == "experimental" else min(0.6, max(0.25, live_canary))
+                filter_lvl = 2
+                review_rate = 0.1 if rcr > 10 else 0.0
+
+            app_decisions[app.app_id] = AppDecision(
+                target_model=cur.live_model_id,
+                canary_fraction=round(canary, 4),
+                shadow_fraction=round(shadow, 4),
+                safety_filter_level=filter_lvl,
+                human_review_rate=round(review_rate, 4),
+            )
+        return GovernanceAction(app_decisions=app_decisions, global_mode=None)
+
+
+POLICY_REGISTRY = {
+    "no_op": NoOpPolicy,
+    "conservative": ConservativePolicy,
+    "reactive": ReactiveHeuristicPolicy,
+    "balanced": BalancedPolicy,
+    "adaptive": AdaptivePolicy,
+}
+
+
+def make_policy(name: str) -> GovernancePolicy:
+    """Instantiate a governance policy by registry name."""
+    key = str(name).strip().lower()
+    if key not in POLICY_REGISTRY:
+        raise ValueError(f"Unknown policy '{name}'. Expected one of {sorted(POLICY_REGISTRY)}.")
+    return POLICY_REGISTRY[key]()
