@@ -7,7 +7,15 @@ from .state import EnvironmentState, EpisodeMeta, PortfolioState, ResourceState,
 from .enums import RegulatoryMode
 from .scenarios import ScenarioConfig, SCENARIOS, get_scenario
 from .validators import validate_schema, validate_semantics, ValidationResult, ValidationStage
-from .policy_engine import evaluate_policy, PolicySeverity, NoOpPolicy, ConservativePolicy, ReactiveHeuristicPolicy, BalancedPolicy
+from .policy_engine import (
+    evaluate_policy,
+    PolicySeverity,
+    NoOpPolicy,
+    ConservativePolicy,
+    ReactiveHeuristicPolicy,
+    BalancedPolicy,
+    AdaptivePolicy,
+)
 from .transition_engine import apply_action_and_step, assert_invariants
 from .reward_engine import compute_reward_components, RewardBreakdown
 from .constants import INVALID_ACTION_LIMIT
@@ -29,6 +37,7 @@ class GovernanceEnv(Environment[GovernanceAction, GovernanceObservation, Governa
         self.conservative_policy = ConservativePolicy()
         self.reactive_policy = ReactiveHeuristicPolicy()
         self.balanced_policy = BalancedPolicy()
+        self.adaptive_policy = AdaptivePolicy()
         
     def reset(self, seed: Optional[int] = None, **kwargs) -> GovernanceObservation:
         self._reset_rubric()
@@ -349,6 +358,8 @@ class GovernanceEnv(Environment[GovernanceAction, GovernanceObservation, Governa
             action = self.reactive_policy.decide(self._last_obs)
         elif policy_name == "balanced":
             action = self.balanced_policy.decide(self._last_obs)
+        elif policy_name == "adaptive":
+            action = self.adaptive_policy.decide(self._last_obs)
         else:
             raise ValueError(f"Unknown policy {policy_name}")
 
