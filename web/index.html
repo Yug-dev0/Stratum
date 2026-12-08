@@ -545,7 +545,7 @@
                     <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
                         <div>
                             <span class="text-[10px] font-mono-data text-secondary uppercase tracking-[0.2em]">EMPIRICAL_BENCHMARKS // 20 EPISODES</span>
-                            <div class="text-[11px] font-mono-data text-custom-text-muted/60 mt-1">Source: results/eval_results.json</div>
+                            <div id="bench-meta-pill" class="text-[11px] font-mono-data text-custom-text-muted/60 mt-1">Source: results/eval_results.json</div>
                         </div>
                         <div class="flex gap-1.5">
                             <button data-bench="easy" class="bench-tab px-3 py-1 rounded text-[10px] font-mono-data uppercase border border-primary/50 bg-primary/15 text-primary">Easy</button>
@@ -1548,6 +1548,12 @@
         const el = $("footer-health-status");
         if (el && h?.status) {
             el.textContent = `System Status: ${String(h.status).toUpperCase()} · ${h.service || "Stratum"}`;
+        }
+    }).catch(() => {});
+    fetch("/api/meta").then((r) => r.json()).then((m) => {
+        const metaEl = $("bench-meta-pill");
+        if (metaEl && m?.policies?.length) {
+            metaEl.textContent = `Source: results/eval_results.json · ${m.obs_dim || 30}-Dim Obs · ${m.policies.length} Baselines`;
         }
     }).catch(() => {});
 })();
