@@ -497,6 +497,33 @@ def list_step_logs():
     return {"files": files}
 
 
+@app.get("/api/logs/leaderboard", tags=["Logs & Benchmarks"])
+def get_logs_leaderboard():
+    """Aggregate and rank all canonical .jsonl step logs by mean episodic reward."""
+    if not STEP_LOGS_DIR.exists():
+        return {"count": 0, "leaderboard": []}
+    rows = []
+    for path in sorted(STEP_LOGS_DIR.glob("*.jsonl")):
+        try:
+            rep = analyze_jsonl_lines(path.read_text(encoding="utf-8").splitlines(), filename=path.name)
+            s = rep["summary"]
+            rows.append({
+                "filename": s["filename"],
+                "algos": s["algos"],
+                "difficulties": s["difficulties"],
+                "episodes": s["episodes"],
+                "parsed_steps": s["parsed_steps"],
+                "mean_episode_reward": s["mean_episode_reward"],
+                "compliance_rate_pct": s["compliance_rate_pct"],
+                "max_incident_rate": s["max_incident_rate"],
+                "health_grade": s["health_grade"],
+            })
+        except Exception:
+            continue
+    rows.sort(key=lambda r: -r["mean_episode_reward"])
+    return {"count": len(rows), "leaderboard": rows}
+
+
 @app.get("/api/logs/{filename}", tags=["Logs & Benchmarks"])
 def read_step_log(filename: str, limit: int = Query(default=40, ge=1, le=200)):
     path = _safe_log_path(filename)
