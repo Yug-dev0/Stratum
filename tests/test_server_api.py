@@ -115,7 +115,7 @@ def test_session_get_export_obs_vector_and_compare():
     cmp_res = client.post("/api/session/compare", json={"difficulty": "easy", "seed": 42, "steps": 10})
     assert cmp_res.status_code == 200
     cmp_list = cmp_res.json()["comparison"]
-    assert {item["policy"] for item in cmp_list} == {"no_op", "conservative", "reactive", "balanced"}
+    assert {item["policy"] for item in cmp_list} == {"no_op", "conservative", "reactive", "balanced", "adaptive"}
 
 
 def test_logs_compare_endpoint():

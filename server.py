@@ -51,7 +51,7 @@ class ResetRequest(BaseModel):
 class StepRequest(BaseModel):
     session_id: str
     action_id: Optional[int] = Field(default=None, ge=0, le=4)
-    policy: Optional[str] = Field(default=None, pattern="^(no_op|conservative|reactive|balanced)$")
+    policy: Optional[str] = Field(default=None, pattern="^(no_op|conservative|reactive|balanced|adaptive)$")
     custom_decision: Optional[Dict[str, Any]] = None
     steps: int = Field(default=1, ge=1, le=100)
 
@@ -190,7 +190,7 @@ def get_platform_meta():
         "author": "Yug Patel",
         "version": app.version,
         "difficulties": list(SCENARIOS.keys()),
-        "policies": ["no_op", "conservative", "reactive", "balanced"],
+        "policies": ["no_op", "conservative", "reactive", "balanced", "adaptive"],
         "action_names": ACTION_NAMES,
         "obs_dim": 30,
         "max_sessions": MAX_SESSIONS,
@@ -274,7 +274,7 @@ def step_session(req: StepRequest):
 @app.post("/api/session/compare", tags=["Sessions"])
 def compare_policies(req: CompareRequest):
     """Run all baseline policies head-to-head on the exact same difficulty and seed."""
-    policies = ["no_op", "conservative", "reactive", "balanced"]
+    policies = ["no_op", "conservative", "reactive", "balanced", "adaptive"]
     out = []
     for p in policies:
         env = GovernanceEnv(difficulty=req.difficulty)
