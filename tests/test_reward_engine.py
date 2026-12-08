@@ -77,3 +77,14 @@ def test_catastrophic_and_admin_termination_penalties():
     )
     assert rb_admin.compliance_score == -5.0
 
+
+def test_reward_breakdown_as_dict_and_dominant_pillar():
+    rb_biz = RewardBreakdown(business_score=3.2, safety_score=-0.5, fairness_score=-0.1, compliance_score=0.1, cost_score=-0.2)
+    d = rb_biz.as_dict()
+    assert d["business"] == 3.2
+    assert d["total"] == 2.5
+    assert rb_biz.dominant_pillar() == "business"
+
+    rb_safe = RewardBreakdown(business_score=0.4, safety_score=-4.5, fairness_score=-0.1, compliance_score=0.0, cost_score=-0.2)
+    assert rb_safe.dominant_pillar() == "safety"
+
