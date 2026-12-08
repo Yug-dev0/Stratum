@@ -124,7 +124,7 @@ Want to see Stratum in action? You can interact with our live environment or dig
 
 We approached this hackathon as a product sprint: environment, training, evidence, reproducibility, and UI - all connected.
 
-By the end, Stratum became more than an environment file. It features PPO + GRPO training pipelines, structured logging, and Hugging Face Space packaging. Most importantly, we can now inspect *why* an agent behaved a certain way, not just whether a final score went up or down.
+By the end, Stratum became more than an environment file. It features PPO + GRPO training pipelines, `BalancedPolicy` & `AdaptivePolicy` baselines, reusable `.jsonl` trajectory analysis (`ai_governance_env.analyzer`) with A–F health grading, a calm FastAPI command platform (`/`) with an interactive **Operator Sandbox** (`/sandbox`), and structured CSV/JSONL exports. Most importantly, we can now inspect *why* an agent behaved a certain way, not just whether a final score went up or down.
 
 Stratum is not "finished," but it is a strong foundation. With better compute, we can scale harder scenarios. For us, that is the real win: **we did not just submit an idea - we shipped a system that others can run, audit, and improve.**
 
