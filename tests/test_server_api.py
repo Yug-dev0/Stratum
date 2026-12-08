@@ -164,3 +164,20 @@ def test_session_recommendation_csv_export_delete_and_batch_compare():
     assert del_res.json()["deleted"] is True
     assert client.get(f"/api/session/{sid}").status_code == 404
 
+
+def test_logs_leaderboard_csv_audit_and_size_guard():
+    lb_res = client.get("/api/logs/leaderboard")
+    assert lb_res.status_code == 200
+    lb = lb_res.json()
+    assert lb["count"] >= 1
+    assert "health_grade" in lb["leaderboard"][0]
+
+    payload = b'{"step": 1, "reward": 2.0, "obs": {"incident_rate": 0.01}}\n'
+    csv_res = client.post("/api/logs/analyze/csv", files={"file": ("trace.jsonl", payload, "application/jsonl")})
+    assert csv_res.status_code == 200
+    assert "episode,step,action,reward" in csv_res.text
+
+    oversized = b"x" * (5 * 1024 * 1024 + 64)
+    too_big = client.post("/api/logs/analyze", files={"file": ("big.jsonl", oversized, "application/jsonl")})
+    assert too_big.status_code == 413
+
