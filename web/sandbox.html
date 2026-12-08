@@ -287,6 +287,11 @@
                     <span id="signal-fairness" class="text-[10px] font-mono-data text-secondary">OK // 0.000</span>
                 </div>
 
+                <div class="flex justify-between items-center p-2 border border-white/[0.06] bg-[#0a0a0c] rounded text-[10px] font-mono-data">
+                    <span id="signal-risk-score" class="text-secondary">RISK 0.00</span>
+                    <span id="signal-dominant-pillar" class="text-primary uppercase">DRIVER: BUSINESS</span>
+                </div>
+
                 <div class="grid grid-cols-5 gap-1.5 pt-1.5 text-center">
                     <div class="p-1.5 rounded bg-[#0b0c0e] border border-white/[0.06]">
                         <div class="text-[8px] font-mono-data text-[#808490]">BUS</div>
@@ -644,6 +649,11 @@
         $("signal-fairness").textContent = `${t.fairness_alert ? "ALERT" : "OK"} // ${t.fairness_drift.toFixed(3)}`;
         $("signal-fairness").className = `text-[10px] font-mono-data ${t.fairness_alert ? "text-error" : "text-secondary"}`;
         $("fair-dot").className = `w-1.5 h-1.5 rounded-full ${t.fairness_alert ? "bg-error" : "bg-secondary"}`;
+
+        const riskVal = Number(t.risk_score || 0);
+        $("signal-risk-score").textContent = `RISK ${riskVal.toFixed(2)}`;
+        $("signal-risk-score").className = riskVal >= 0.45 ? "text-error" : riskVal >= 0.2 ? "text-tertiary" : "text-secondary";
+        $("signal-dominant-pillar").textContent = `DRIVER: ${String(data.dominant_pillar || "business").toUpperCase()}`;
 
         $("rb-business").textContent = rb.business_score.toFixed(2);
         $("rb-safety").textContent = rb.safety_score.toFixed(2);
