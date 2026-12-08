@@ -1,10 +1,12 @@
 import numpy as np
+import pytest
 
 from ai_governance_env.gym_wrapper import (
     ACTION_NAMES,
     OBS_DIM,
     OBS_FEATURE_NAMES,
     GovernanceGymEnv,
+    build_action_template,
     explain_observation,
 )
 
@@ -42,4 +44,25 @@ def test_explain_observation_maps_difficulty_one_hot():
     assert explained["difficulty_easy"] == 0.0
     assert explained["difficulty_medium"] == 0.0
     assert explained["difficulty_hard"] == 1.0
+    env.close()
+
+
+def test_gym_wrapper_invalid_action_episode_summary_and_render():
+    env = GovernanceGymEnv(difficulty="easy", seed=7)
+    env.reset(seed=7)
+    with pytest.raises(ValueError, match="Unknown action_id"):
+        build_action_template(99, env._current_obs)
+
+    terminated = truncated = False
+    last_info = {}
+    steps = 0
+    while not (terminated or truncated) and steps < 105:
+        _, _, terminated, truncated, last_info = env.step(4)
+        steps += 1
+    assert terminated or truncated
+    assert "episode_summary" in last_info
+    assert last_info["episode_summary"]["steps"] == steps
+    rendered = env.render()
+    assert "risk=" in rendered
+    assert "ep_reward=" in rendered
     env.close()
