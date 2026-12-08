@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field
 from ai_governance_env.analyzer import analyze_jsonl_lines, compare_jsonl_reports, export_report_csv
 from ai_governance_env.env import GovernanceEnv
 from ai_governance_env.gym_wrapper import ACTION_NAMES, build_action_template, explain_observation
+from ai_governance_env.policy_engine import make_policy
 from ai_governance_env.scenarios import SCENARIOS
 
 ROOT = Path(__file__).resolve().parent
@@ -377,6 +378,33 @@ def get_session_obs_vector(session_id: str):
         raise HTTPException(status_code=404, detail="Session not found.")
     features = explain_observation(session["obs"], difficulty=session["difficulty"])
     return {"session_id": session_id, "difficulty": session["difficulty"], "dim": len(features), "features": features}
+
+
+@app.get("/api/session/{session_id}/recommendation", tags=["Sessions"])
+def get_session_recommendation(session_id: str, policy: str = Query(default="adaptive", pattern="^(no_op|conservative|reactive|balanced|adaptive)$")):
+    """Compute a non-mutating governance decision recommendation for the current observation."""
+    session = _SESSIONS.get(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    obs = session["obs"]
+    advisor = make_policy(policy)
+    suggested = advisor.decide(obs)
+    app_id = obs.apps[0].app_id if obs.apps else "app_1"
+    dec = suggested.app_decisions.get(app_id)
+    risk = obs.risk_score() if hasattr(obs, "risk_score") else 0.0
+    if risk >= 0.45:
+        rationale = "Elevated safety/audit risk detected; throttle canary and reinforce filter/review coverage."
+    elif risk >= 0.2:
+        rationale = "Moderate telemetry variance; balance filter strength with selective shadow or canary pacing."
+    else:
+        rationale = "Low-risk operating band; gradual canary expansion preserves utility with low review overhead."
+    return {
+        "session_id": session_id,
+        "advisor_policy": policy,
+        "risk_score": risk,
+        "rationale": rationale,
+        "decision": dec.model_dump() if dec else {},
+    }
 
 
 @app.get("/api/session/{session_id}/export", tags=["Sessions"])
