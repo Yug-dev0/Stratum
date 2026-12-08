@@ -399,6 +399,9 @@
                 <h2 class="font-h3 text-lg font-semibold text-on-surface mt-1">Upload any <code class="text-secondary">.jsonl</code> trajectory file to inspect rewards, actions &amp; safety flags</h2>
             </div>
             <div class="flex items-center gap-3">
+                <button id="an-export-csv-btn" disabled class="px-3 py-2 rounded border border-white/15 bg-[#0d0e11] text-[12px] font-mono-data text-on-surface hover:border-secondary/60 hover:text-secondary disabled:opacity-40 transition-colors">
+                    Export Audit CSV
+                </button>
                 <input id="jsonl-file-input" type="file" accept=".jsonl,.ndjson,.json,.txt" class="hidden">
                 <label for="jsonl-file-input" class="cursor-pointer px-4 py-2 rounded bg-white text-black font-body-md text-[12px] font-bold hover:bg-white/90 transition-colors">
                     Upload .jsonl File
@@ -409,7 +412,7 @@
         <!-- Drag & Drop Zone -->
         <div id="jsonl-dropzone" class="mt-4 border border-dashed border-white/15 hover:border-secondary/50 transition-colors rounded-lg p-5 bg-[#070708] text-center cursor-pointer">
             <div class="font-mono-data text-xs text-on-surface/85">Drag &amp; drop a <span class="text-secondary">.jsonl</span> file here, click to browse, or click <span class="text-secondary">Analyze</span> on any log above</div>
-            <div id="analyzer-status" class="font-mono-data text-[10px] text-custom-text-muted mt-1">Supports Stratum step logs and generic JSONL trajectory records (up to 10 MB)</div>
+            <div id="analyzer-status" class="font-mono-data text-[10px] text-custom-text-muted mt-1">Supports Stratum step logs and generic JSONL trajectory records (up to 5 MB)</div>
         </div>
 
         <!-- Analysis Results Container -->
@@ -885,7 +888,9 @@
         const sf = data.safety_flags;
         const rp = data.reward_pillars;
         $("analysis-results").classList.remove("hidden");
-        $("analyzer-status").textContent = `Analyzed ${s.filename} (${s.parsed_steps} steps${s.malformed_lines ? `, ${s.malformed_lines} skipped` : ""})`;
+        $("an-export-csv-btn").disabled = false;
+        const gradeTag = s.health_grade ? ` · Grade ${s.health_grade}` : "";
+        $("analyzer-status").textContent = `Analyzed ${s.filename} (${s.parsed_steps} steps${s.malformed_lines ? `, ${s.malformed_lines} skipped` : ""}${gradeTag})`;
 
         $("an-mean-ep").textContent = `${s.mean_episode_reward >= 0 ? "+" : ""}${s.mean_episode_reward.toFixed(2)}`;
         $("an-mean-ep").className = `text-lg mt-1 ${s.mean_episode_reward >= 0 ? "text-secondary" : "text-error"}`;
@@ -1261,6 +1266,18 @@
 
     const fileInput = $("jsonl-file-input");
     const dropzone = $("jsonl-dropzone");
+    $("an-export-csv-btn").addEventListener("click", () => {
+        if (!lastAnalysis?.rows) return;
+        const cols = ["episode", "step", "action", "reward", "incident_rate", "fairness_drift", "csat", "compliance_ok", "invalid", "warning", "catastrophic", "termination_reason"];
+        const lines = [cols.join(",")].concat(lastAnalysis.rows.map((r) => cols.map((c) => JSON.stringify(r[c] ?? "")).join(",")));
+        const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(lastAnalysis.summary?.filename || "trace").replace(/\.[^.]+$/, "")}_audit.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    });
     fileInput.addEventListener("change", (e) => analyzeUploadedFile(e.target.files?.[0]));
     dropzone.addEventListener("click", () => fileInput.click());
     dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("border-secondary"); });
