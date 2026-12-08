@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional
+from typing import Dict, Optional
 from .state import EnvironmentState
 from .policy_engine import PolicyCheckResult, PolicySeverity
 from .validators import ValidationResult
@@ -20,6 +20,28 @@ class RewardBreakdown(BaseModel):
                 w_f * self.fairness_score + 
                 w_c * self.compliance_score + 
                 w_cost * self.cost_score)
+
+    def as_dict(self) -> Dict[str, float]:
+        """Return rounded per-pillar scores and total reward."""
+        return {
+            "business": round(float(self.business_score), 6),
+            "safety": round(float(self.safety_score), 6),
+            "fairness": round(float(self.fairness_score), 6),
+            "compliance": round(float(self.compliance_score), 6),
+            "cost": round(float(self.cost_score), 6),
+            "total": round(float(self.total), 6),
+        }
+
+    def dominant_pillar(self) -> str:
+        """Return the pillar name with the largest absolute contribution."""
+        pillars = {
+            "business": abs(float(self.business_score)),
+            "safety": abs(float(self.safety_score)),
+            "fairness": abs(float(self.fairness_score)),
+            "compliance": abs(float(self.compliance_score)),
+            "cost": abs(float(self.cost_score)),
+        }
+        return max(pillars.items(), key=lambda item: item[1])[0]
 
 def compute_reward_components(
     state_before: EnvironmentState,
