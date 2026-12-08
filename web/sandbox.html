@@ -64,6 +64,7 @@
                 <input id="seed-input" type="number" value="42" min="1" max="99999" class="w-16 bg-transparent border-0 p-0 text-[11px] font-mono-data text-on-surface focus:ring-0">
             </div>
             <button id="export-jsonl-btn" title="Download current episode trajectory as .jsonl" class="hidden sm:inline-flex px-3 py-1.5 rounded border border-white/15 bg-[#0d0e11] text-[12px] font-mono-data text-on-surface hover:border-secondary/60 hover:text-secondary transition-colors">Export .jsonl</button>
+            <button id="export-csv-btn" title="Download current episode trajectory as .csv" class="hidden md:inline-flex px-3 py-1.5 rounded border border-white/15 bg-[#0d0e11] text-[12px] font-mono-data text-on-surface hover:border-primary/60 hover:text-primary transition-colors">Export .csv</button>
             <button id="analyze-live-btn" title="Audit current episode trajectory in Custom JSONL Analyzer" class="hidden sm:inline-flex px-3 py-1.5 rounded border border-secondary/35 bg-secondary/10 text-[12px] font-mono-data text-secondary hover:bg-secondary/20 transition-colors">Audit Episode</button>
             <button id="reset-btn" class="bg-white text-black px-4 py-1.5 rounded font-body-md text-[13px] font-bold hover:bg-white/90 transition-colors">Reset Episode</button>
             <a href="/" class="px-3.5 py-1.5 rounded border border-custom-divider text-[13px] text-on-surface-variant hover:text-white hover:border-white/25 transition-colors">← Landing Page</a>
@@ -1050,6 +1051,10 @@
     $("export-jsonl-btn").addEventListener("click", () => {
         if (!sessionId) return;
         window.open(`/api/session/${encodeURIComponent(sessionId)}/export`, "_blank");
+    });
+    $("export-csv-btn").addEventListener("click", () => {
+        if (!sessionId) return;
+        window.open(`/api/session/${encodeURIComponent(sessionId)}/export/csv`, "_blank");
     });
     $("analyze-live-btn").addEventListener("click", async () => {
         if (!sessionId) return;
