@@ -232,7 +232,7 @@
                 <!-- Discrete Strategy Buttons & Policy Runners -->
                 <div class="mt-4 pt-4 border-t border-white/[0.06] z-20">
                     <div class="flex flex-wrap justify-between items-center mb-2.5 gap-2">
-                        <span class="text-[10px] font-mono-data text-[#8E939E] uppercase tracking-[0.16em]">OPERATOR_COMMANDS // PRESS 0–4 TO STEP · R TO RESET</span>
+                        <span class="text-[10px] font-mono-data text-[#8E939E] uppercase tracking-[0.16em]">OPERATOR_COMMANDS // 0–4 STEP · SPACE PLAY · R RESET</span>
                         <span id="episode-status-banner" class="text-[10px] font-mono-data text-secondary">READY</span>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -265,6 +265,11 @@
                         <button data-policy="balanced" data-steps="10" class="policy-btn px-2.5 py-1 rounded border border-primary/35 bg-primary/10 text-[10px] font-mono-data text-primary hover:bg-primary/20">Balanced ×10</button>
                         <button data-policy="adaptive" data-steps="10" class="policy-btn px-2.5 py-1 rounded border border-[#C4FF44]/35 bg-[#C4FF44]/10 text-[10px] font-mono-data text-[#C4FF44] hover:bg-[#C4FF44]/20">Adaptive ×10</button>
                         <button id="autoplay-btn" class="px-2.5 py-1 rounded border border-secondary/35 bg-secondary/10 text-[10px] font-mono-data text-secondary hover:bg-secondary/20">▶ Play Episode</button>
+                        <select id="autoplay-speed" title="Auto-play step interval" class="bg-[#0d0e11] border border-white/10 rounded px-1.5 py-1 text-[10px] font-mono-data text-[#A6AAB5]">
+                            <option value="250">0.25s</option>
+                            <option value="650" selected>0.65s</option>
+                            <option value="1200">1.2s</option>
+                        </select>
                         <button data-policy="reactive" data-steps="100" class="policy-btn ml-auto px-3 py-1 rounded border border-secondary/35 bg-secondary/10 text-[10px] font-mono-data text-secondary hover:bg-secondary/20">Finish Episode (Reactive)</button>
                     </div>
                 </div>
@@ -1081,15 +1086,23 @@
     document.querySelectorAll(".policy-btn").forEach((btn) => btn.addEventListener("click", () => stepSession({ policy: btn.dataset.policy, steps: Number(btn.dataset.steps || 10) })));
     document.querySelectorAll(".bench-tab").forEach((btn) => btn.addEventListener("click", () => renderBenchmarks(btn.dataset.bench)));
     $("reset-btn").addEventListener("click", () => resetSession(currentDifficulty));
+    function startAutoplay() {
+        stopAutoplay();
+        const ms = Number($("autoplay-speed")?.value || 650);
+        $("autoplay-btn").textContent = "❚❚ Pause";
+        autoplayTimer = setInterval(() => {
+            stepSession({ action_id: 4, steps: 1 });
+        }, ms);
+    }
     $("autoplay-btn").addEventListener("click", () => {
         if (autoplayTimer) {
             stopAutoplay();
             return;
         }
-        $("autoplay-btn").textContent = "❚❚ Pause";
-        autoplayTimer = setInterval(() => {
-            stepSession({ action_id: 4, steps: 1 });
-        }, 650);
+        startAutoplay();
+    });
+    $("autoplay-speed").addEventListener("change", () => {
+        if (autoplayTimer) startAutoplay();
     });
     $("export-jsonl-btn").addEventListener("click", () => {
         if (!sessionId) return;
@@ -1292,6 +1305,10 @@
         if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement?.tagName)) return;
         if (["0", "1", "2", "3", "4"].includes(e.key)) stepSession({ action_id: Number(e.key), steps: 1 });
         if ((e.key === "r" || e.key === "R") && !e.metaKey && !e.ctrlKey) resetSession(currentDifficulty);
+        if (e.code === "Space") {
+            e.preventDefault();
+            $("autoplay-btn").click();
+        }
     });
 
     resetSession(initialDiff);
