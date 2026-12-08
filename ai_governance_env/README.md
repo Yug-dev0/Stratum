@@ -1,21 +1,27 @@
-# AI Governance & Rollout Orchestrator Environment
+# `ai_governance_env` — Stratum Core Environment Package
 
 ## Overview
-This package implements an OpenEnv-compatible RL environment designed as a "Digital Twin" of an AI operations center. The agent acts as a governance orchestrator managing multiple AI models across different applications while balancing safety, policy compliance, fairness, and business KPIs.
+`ai_governance_env` implements **Stratum**, an OpenEnv-compatible Reinforcement Learning and LLM post-training environment modeled as a Digital Twin of an AI rollout & governance control plane. Agents manage live model traffic, canary exposure, shadow testing, safety filter levels, and human-review escalation across competing business, safety, fairness, compliance, and cost constraints.
 
-## Compatibility
-Fully compatible with the OpenEnv API and designed to work with Hugging Face TRL (GRPO) training setups in later phases.
+## Architecture & Modules
 
-## Phase 1 Scope
-This package currently covers Phase 1: Environment & Safety Design.
-- **`schemas.py`**: Pydantic models defining the strict action and observation contracts.
-- **`state.py`**: Standard Python dataclasses defining the hidden internal simulator world.
-- **`constants.py`**: Default values and limits.
-- **`env_interface.py`**: The abstract OpenEnv environment definition with docstrings.
-- **`validation_design.md` & `reward_design.md`**: Theoretical design for future validation and reward logic.
+| Module | Responsibility |
+|---|---|
+| `env.py` | `GovernanceEnv` OpenEnv lifecycle (`reset`, `step`, `run_policy_step`, `replay_actions`, `state`, context manager) |
+| `gym_wrapper.py` | `GovernanceGymEnv` (`Discrete(5)`, 30-dim `float32` observation vector, `OBS_FEATURE_NAMES`, `explain_observation`) |
+| `schemas.py` | Pydantic `GovernanceAction`, `AppDecision`, `GovernanceObservation`, `.summary()`, `.risk_score()` |
+| `state.py` | Internal world state dataclasses (`EnvironmentState`, `DeploymentState`, `LatentRiskState`, `ResourceState`) |
+| `scenarios.py` | `EASY_SCENARIO`, `MEDIUM_SCENARIO`, `HARD_SCENARIO`, `ScenarioConfig.summary()`, `get_scenario()` |
+| `validators.py` | Stage 1 schema & Stage 2 semantic validation (`ValidationResult`, grounding hints) |
+| `policy_engine.py` | Compliance rules + `NoOpPolicy`, `ConservativePolicy`, `ReactiveHeuristicPolicy`, `BalancedPolicy`, `AdaptivePolicy` |
+| `transition_engine.py` | Stochastic KPI/safety transitions, filter latency, human-audit mitigation, shadow capacity, regulatory state transitions |
+| `reward_engine.py` | 5-pillar `RewardBreakdown` (`business`, `safety`, `fairness`, `compliance`, `cost`) + anti-gaming safeguards |
+| `prompting.py` | Text observation serializer, JSON prompt builder, balanced-brace extractor, diagnostic fallback parser |
+| `analyzer.py` | Reusable `.jsonl` trajectory analyzer, A–F health grading, log comparison, and CSV exporter |
+| `cli.py` | Standalone CLI runner (`python -m ai_governance_env.cli --difficulty ... --policy ... --export-jsonl ...`) |
+| `debug_rollout.py` | 3-strike validation & post-termination smoke verification script |
 
-## Next Planned Phases
-- **Phase 2**: Verifier & Reward Implementation (implementing the logic from the design docs).
-- **Phase 3**: Environment Implementation & Local Testing.
-- **Phase 4**: Training Integration (TRL + GRPO).
-- **Phase 5**: Evaluation & Demo.
+## Quick Usage
+```bash
+python -m ai_governance_env.cli --difficulty easy --policy all --episodes 3
+```
