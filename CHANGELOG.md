@@ -2,6 +2,22 @@
 
 All notable upgrades made to **Stratum** by **Yug Patel** (`Yug-dev0`).
 
+## v1.1.0 — Adaptive Governance, Reusable Analyzer, Copilot Advisor & Multi-Seed Suite
+
+### Core Environment & Analytics (`ai_governance_env/`)
+- Added `AdaptivePolicy`, `POLICY_REGISTRY`, and `make_policy()` in `policy_engine.py`, wired across `GovernanceEnv`, `cli.py`, `eval_baselines.py`, and `server.py`.
+- Extracted reusable `.jsonl` trajectory analyzer (`ai_governance_env/analyzer.py`) with A–F operational health grading (`compute_trajectory_health_grade`), log comparison, and CSV export (`export_report_csv`).
+- Added `GovernanceObservation.risk_score()` & `to_compact_dict()` (`schemas.py`), `RewardBreakdown.as_dict()` & `dominant_pillar()` (`reward_engine.py`), and `ScenarioConfig.summary()` & `get_scenario()` (`scenarios.py`).
+- Added human-audit fairness drift mitigation and shadow capacity consumption in `transition_engine.py`.
+- Added `GovernanceEnv.close()`, context manager support, `replay_actions()`, `--export-jsonl` CLI export, `parse_action_with_diagnostics()` + optional few-shot prompting (`prompting.py`), `ValidationResult.to_dict()` (`validators.py`), `read_jsonl()` (`logging_utils.py`), and normalized Gym `review_level` + `episode_summary` (`gym_wrapper.py`).
+- Added Stratum JSONL Trajectory Audit Summary to Gradio `app.py` and rewrote `ai_governance_env/README.md`.
+
+### FastAPI Backend & Web UI (`server.py`, `web/`)
+- Added `POST /api/session/batch_compare`, `DELETE /api/session/{id}`, `GET /api/session/{id}/export/csv`, `GET /api/session/{id}/recommendation`, `POST /api/logs/analyze/csv`, `GET /api/logs/leaderboard`, `5 MB` upload size guard, and `X-Process-Time-Ms` latency middleware.
+- Added **AI Advise** copilot, **Adaptive ×10**, **3-Seed Avg**, **Leaderboard**, **Export .csv** / **Export Audit CSV**, **Risk Gauge & Dominant Pillar**, and auto-play **Step Speed selector + Spacebar** shortcut in `/sandbox`.
+- Added live `GET /api/meta` benchmark badge and `:focus-visible` keyboard navigation in `web/index.html`.
+- Expanded `pytest` suite from `53` to `65` tests and bumped project version to `1.1.0`.
+
 ## v1.0.0 — Full Platform & Simulation Hardening
 
 ### Core Environment & RL Stack (`ai_governance_env/`)

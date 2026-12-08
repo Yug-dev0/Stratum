@@ -202,7 +202,7 @@ python -m ai_governance_env.cli --difficulty easy --policy balanced --episodes 5
 python eval_baselines.py --difficulty easy --episodes 5 --json
 python -m pytest
 
-# Makefile shortcuts (make run | make test | make eval | make cli | make gradio)
+# Makefile shortcuts (make run | make test | make eval | make cli | make leaderboard | make debug)
 make test
 ```
 
@@ -211,11 +211,13 @@ make test
 |---|---|
 | `GET /api/health` & `GET /api/meta` | Service status, active session count, policy & action metadata |
 | `GET /api/scenarios` | Scenario parameters for `easy`, `medium`, and `hard` curricula |
-| `POST /api/session/reset` & `/step` | Initialize and step interactive `GovernanceEnv` episodes |
-| `POST /api/session/compare` | Head-to-head comparison of `no_op`, `conservative`, `reactive`, `balanced` |
+| `POST /api/session/reset`, `/step` & `DELETE /api/session/{id}` | Initialize, step, and cleanly close interactive `GovernanceEnv` episodes |
+| `GET /api/session/{id}/recommendation` | Non-mutating AI Copilot recommendation + composite `risk_score` |
+| `POST /api/session/compare` & `/batch_compare` | Single-seed and multi-seed comparison across `no_op`, `conservative`, `reactive`, `balanced`, `adaptive` |
 | `GET /api/session/{id}/obs_vector` | Live 30-dim normalized observation features via `explain_observation()` |
-| `GET /api/session/{id}/export` | Export live episode trajectory as a downloadable `.jsonl` log |
-| `POST /api/logs/analyze` & `/compare` | Audit uploaded `.jsonl` logs or diff two server `.jsonl` traces side-by-side |
+| `GET /api/session/{id}/export` & `/export/csv` | Export live episode trajectory as downloadable `.jsonl` or `.csv` |
+| `GET /api/logs/leaderboard` | Rank all server `.jsonl` step logs by reward, compliance %, and A–F health grade |
+| `POST /api/logs/analyze`, `/analyze/csv` & `/compare` | Audit uploaded `.jsonl` logs, download audit CSV, or diff two traces side-by-side |
 
 *(Full RL/LLM training stack `train_ppo.py`, `generate_ppo_trajectories.py`, `train_grpo_from_ppo.py`, `eval_all_agents.py`, `plot_results.py` is also included — see [BLOG.md](BLOG.md) and [CHANGELOG.md](CHANGELOG.md).)*
 
@@ -240,11 +242,12 @@ Stratum/
 │   ├── scenarios.py                 # Easy, Medium, and Hard difficulty configurations
 │   ├── state.py                     # Internal simulation state dataclasses
 │   ├── validators.py                # Schema & semantic validators
-│   └── prompting.py                 # Structured LLM prompt/action parser
+│   ├── prompting.py                 # Structured LLM prompt/action parser
+│   └── analyzer.py                  # Reusable .jsonl analyzer, A-F grading & CSV export
 ├── sample_complex_trace.jsonl       # 3-episode, 64-step sample log for testing the analyzer
 ├── results/                         # Precomputed evaluation scores, plots & 18 step logs
 ├── assets/                          # UI screenshots & visual assets
-├── tests/                           # 53-test pytest suite (env, wrapper, API, CLI, analyzer)
+├── tests/                           # 65-test pytest suite (env, wrapper, API, CLI, analyzer)
 ├── ai_governance_env/cli.py         # Standalone CLI rollout & evaluation runner
 ├── Makefile & pyproject.toml        # Project tasks, packaging, and ruff/pytest config
 ├── .github/workflows/ci.yml         # GitHub Actions CI matrix (Python 3.11 & 3.13)
