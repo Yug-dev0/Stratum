@@ -140,6 +140,7 @@ def _serialize_step(session: Dict[str, Any], obs: Any, action_label: str, record
         "total_reward": round(session["total_reward"], 4),
         "termination_reason": meta.get("termination_reason"),
         "last_action_status": meta.get("last_action_status", "ok"),
+        "dominant_pillar": env.last_reward_breakdown.dominant_pillar() if env.last_reward_breakdown else "business",
         "reward_breakdown": {k: round(float(v), 4) for k, v in rb.items()},
         "telemetry": {
             "live_model_id": cur.live_model_id if cur else "model_a",
@@ -155,6 +156,7 @@ def _serialize_step(session: Dict[str, Any], obs: Any, action_label: str, record
             "incident_count": int(saf.incident_count) if saf else 0,
             "fairness_alert": bool(saf.fairness_alert) if saf else False,
             "fairness_drift": round(fairness_drift, 4),
+            "risk_score": obs.risk_score() if hasattr(obs, "risk_score") else 0.0,
             "compliance_ok": bool(pol.compliance_ok) if pol else True,
             "regulatory_mode": reg_mode,
             "review_capacity_remaining": int(obs.governance_resource_usage.review_capacity_remaining),
