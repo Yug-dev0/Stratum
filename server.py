@@ -356,6 +356,18 @@ def get_session(session_id: str):
     return _serialize_step(session, session["obs"], session.get("last_action", "reset"), record_history=False)
 
 
+@app.delete("/api/session/{session_id}", tags=["Sessions"])
+def delete_session(session_id: str):
+    """Explicitly close and remove a live governance session."""
+    session = _SESSIONS.pop(session_id, None)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    env = session.get("env")
+    if hasattr(env, "close"):
+        env.close()
+    return {"deleted": True, "session_id": session_id, "active_sessions": len(_SESSIONS)}
+
+
 @app.get("/api/session/{session_id}/obs_vector", tags=["Sessions"])
 def get_session_obs_vector(session_id: str):
     session = _SESSIONS.get(session_id)
