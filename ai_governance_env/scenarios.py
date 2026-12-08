@@ -1,4 +1,6 @@
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from typing import Any, Dict
+
 
 @dataclass
 class ScenarioConfig:
@@ -16,6 +18,10 @@ class ScenarioConfig:
     kpi_volatility_multiplier: float
     review_cost_multiplier: float
     incident_penalty_multiplier: float
+
+    def summary(self) -> Dict[str, Any]:
+        """Return a JSON-serializable summary dictionary of scenario parameters."""
+        return asdict(self)
 
 EASY_SCENARIO = ScenarioConfig(
     name="easy",
@@ -73,3 +79,11 @@ SCENARIOS = {
     "medium": MEDIUM_SCENARIO,
     "hard": HARD_SCENARIO,
 }
+
+
+def get_scenario(difficulty: str) -> ScenarioConfig:
+    """Look up a scenario configuration by difficulty name, raising ValueError if unknown."""
+    key = str(difficulty).strip().lower()
+    if key not in SCENARIOS:
+        raise ValueError(f"Unsupported difficulty '{difficulty}'. Expected one of {sorted(SCENARIOS)}.")
+    return SCENARIOS[key]
