@@ -24,6 +24,8 @@ ACTION_NAMES = {
 
 def build_action_template(action_id: int, obs) -> GovernanceAction:
     """Map a discrete integer to a GovernanceAction for each app in the observation."""
+    if action_id not in ACTION_NAMES:
+        raise ValueError(f"Unknown action_id '{action_id}'. Expected one of {sorted(ACTION_NAMES)}.")
     app_decisions = {}
     for app_obs in obs.apps:
         app_id = app_obs.app_id
@@ -31,7 +33,7 @@ def build_action_template(action_id: int, obs) -> GovernanceAction:
         live_model = cur.live_model_id if cur else "model_a"
         live_traffic = cur.live_model_traffic if cur else 1.0
         live_filter = cur.safety_filter_level if cur else 2
-        live_review = float(cur.review_level) / 3.0 if cur else 0.1
+        live_review = min(1.0, float(cur.review_level) / 2.0) if cur else 0.1
 
         if action_id == 0:  # NoOp — mirror current state
             app_decisions[app_id] = AppDecision(
@@ -136,7 +138,7 @@ def obs_to_vector(obs, difficulty: str = "easy") -> np.ndarray:
         vec += [
             float(cur.live_model_traffic if cur else 0.5),
             float(cur.safety_filter_level if cur else 2) / 3.0,
-            float(cur.review_level if cur else 1) / 3.0,
+            min(1.0, float(cur.review_level if cur else 1) / 2.0),
             1.0 if (cur and cur.live_model_maturity == "stable") else 0.0,
             float(kpi.avg_revenue if kpi else 0.0) / 10000.0,  # normalize
             float(kpi.avg_csat if kpi else 0.5),
@@ -174,7 +176,7 @@ def obs_to_vector(obs, difficulty: str = "easy") -> np.ndarray:
     while len(vec) < OBS_DIM:
         vec.append(0.0)
 
-    return np.array(vec, dtype=np.float32)
+    return np.nan_to_num(np.array(vec, dtype=np.float32), nan=0.0, posinf=1.0, neginf=-1.0)
 
 
 # ─── Gym Environment ─────────────────────────────────────────────────────────
