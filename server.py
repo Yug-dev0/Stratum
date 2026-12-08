@@ -3,6 +3,8 @@
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+import csv
+import io
 import json
 import time
 import uuid
@@ -418,6 +420,31 @@ def export_session_jsonl(session_id: str):
     return PlainTextResponse(
         "\n".join(lines) + ("\n" if lines else ""),
         media_type="application/x-ndjson",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.get("/api/session/{session_id}/export/csv", tags=["Sessions"])
+def export_session_csv(session_id: str):
+    """Export live session trajectory history as downloadable RFC 4180 CSV."""
+    session = _SESSIONS.get(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    buf = io.StringIO()
+    cols = [
+        "step", "action", "reward", "total_reward", "incident_rate",
+        "fairness_drift", "csat", "revenue", "latency", "compliance_ok", "regulatory_mode",
+    ]
+    writer = csv.DictWriter(buf, fieldnames=cols)
+    writer.writeheader()
+    for h in session.get("history", []):
+        if h.get("step", 0) == 0 and h.get("action") == "reset":
+            continue
+        writer.writerow({c: h.get(c, "") for c in cols})
+    filename = f"stratum_{session['difficulty']}_seed_{session['seed']}.csv"
+    return PlainTextResponse(
+        buf.getvalue(),
+        media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
