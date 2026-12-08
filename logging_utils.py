@@ -75,6 +75,27 @@ def _write_json(path: Path, payload: dict[str, Any]) -> None:
         json.dump(payload, f, indent=2)
 
 
+def read_jsonl(path: Path, limit: int | None = None) -> list[dict[str, Any]]:
+    """Read parsed JSON objects from a JSONL file, skipping malformed lines."""
+    if not path.exists() or not path.is_file():
+        return []
+    entries: list[dict[str, Any]] = []
+    with path.open("r", encoding="utf-8") as f:
+        for line in f:
+            if limit is not None and len(entries) >= limit:
+                break
+            stripped = line.strip()
+            if not stripped:
+                continue
+            try:
+                row = json.loads(stripped)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(row, dict):
+                entries.append(row)
+    return entries
+
+
 def _detect_hardware() -> str:
     cuda_visible = os.environ.get("CUDA_VISIBLE_DEVICES")
     if cuda_visible and cuda_visible.strip() not in {"", "-1"}:
@@ -576,6 +597,7 @@ __all__ = [
     "init_run_info",
     "finalize_run_info",
     "append_jsonl",
+    "read_jsonl",
     "write_trajectories_manifest",
     "append_model_output_sample",
     "write_not_run_grpo_hard",
