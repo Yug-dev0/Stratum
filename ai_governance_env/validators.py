@@ -29,7 +29,20 @@ class ValidationResult(BaseModel):
     error_message: Optional[str] = None
     grounding_hint: Optional[str] = None
 
+    def to_dict(self) -> dict:
+        """Return structured dictionary representation of validation result."""
+        return self.model_dump()
+
+
 def validate_schema(raw_action: dict) -> Tuple[ValidationResult, Optional[GovernanceAction]]:
+    if not isinstance(raw_action, dict):
+        return ValidationResult(
+            ok=False,
+            stage=ValidationStage.SCHEMA,
+            error_code=ValidationErrorCode.SCHEMA_PARSE_ERROR,
+            error_message=f"Expected dict action payload, got {type(raw_action).__name__}",
+            grounding_hint="Pass a dict matching {'app_decisions': {...}}.",
+        ), None
     try:
         action = GovernanceAction.model_validate(raw_action)
         return ValidationResult(ok=True, stage=ValidationStage.SCHEMA), action
@@ -38,7 +51,8 @@ def validate_schema(raw_action: dict) -> Tuple[ValidationResult, Optional[Govern
             ok=False,
             stage=ValidationStage.SCHEMA,
             error_code=ValidationErrorCode.SCHEMA_PARSE_ERROR,
-            error_message=str(e)
+            error_message=str(e),
+            grounding_hint="Ensure every app_decision includes valid fields matching AppDecision schema.",
         ), None
 
 def validate_semantics(state: EnvironmentState, action: GovernanceAction) -> ValidationResult:
