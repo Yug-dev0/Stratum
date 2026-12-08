@@ -1,5 +1,5 @@
 from ai_governance_env.env import GovernanceEnv
-from ai_governance_env.scenarios import SCENARIOS
+from ai_governance_env.scenarios import SCENARIOS, get_scenario
 
 def test_invalid_difficulty():
     try:
@@ -47,6 +47,19 @@ def test_prompt_serialization_includes_difficulty():
     
     text = serialize_observation(obs)
     assert "difficulty: medium" in text
+
+
+def test_get_scenario_and_summary():
+    import pytest
+
+    cfg = get_scenario("HARD")
+    assert cfg.name == "hard"
+    summary = cfg.summary()
+    assert summary["review_capacity_limit"] == 80
+    assert summary["base_incident_multiplier"] == 2.5
+
+    with pytest.raises(ValueError, match="Unknown difficulty"):
+        get_scenario("invalid_tier")
 
 if __name__ == "__main__":
     test_invalid_difficulty()
