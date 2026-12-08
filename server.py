@@ -535,6 +535,26 @@ async def analyze_uploaded_log(file: UploadFile = File(...)):
     return _analyze_jsonl_lines(text.splitlines(), file.filename or "uploaded.jsonl")
 
 
+@app.post("/api/logs/analyze/csv", tags=["Logs & Benchmarks"])
+async def analyze_uploaded_log_csv(file: UploadFile = File(...)):
+    """Analyze an uploaded .jsonl log file and export flagged/sample steps as CSV."""
+    raw_bytes = await file.read(12 * 1024 * 1024)
+    if len(raw_bytes) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="File too large (max 10 MB).")
+    try:
+        text = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError:
+        raise HTTPException(status_code=400, detail="File must be UTF-8 encoded JSONL.")
+    report = _analyze_jsonl_lines(text.splitlines(), file.filename or "uploaded.jsonl")
+    csv_text = export_report_csv(report)
+    stem = Path(file.filename or "uploaded").stem
+    return PlainTextResponse(
+        csv_text,
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{stem}_audit.csv"'},
+    )
+
+
 class LogCompareRequest(BaseModel):
     file_a: str
     file_b: str
