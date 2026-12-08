@@ -135,7 +135,11 @@
 
             <!-- Fine-Grained Custom AppDecision Override -->
             <div class="p-5 flex-1 flex flex-col justify-between gap-3 bg-[#060607]">
-                <div class="text-[9px] font-mono-data text-primary uppercase tracking-[0.18em]">CUSTOM_APP_DECISION</div>
+                <div class="flex justify-between items-center">
+                    <span class="text-[9px] font-mono-data text-primary uppercase tracking-[0.18em]">CUSTOM_APP_DECISION</span>
+                    <button id="advise-btn" class="px-2 py-0.5 rounded border border-secondary/40 bg-secondary/10 text-[9px] font-mono-data text-secondary hover:bg-secondary/20">AI Advise</button>
+                </div>
+                <div id="copilot-advice-banner" class="hidden text-[9px] font-mono-data text-[#A6AAB5] bg-[#0b0c0e] border border-secondary/25 rounded p-2"></div>
                 <div class="space-y-3 text-[10px] font-mono-data">
                     <div>
                         <div class="flex justify-between text-[#A6AAB5] mb-1"><span>CANARY FRACTION</span><span id="val-canary">50%</span></div>
@@ -1031,6 +1035,35 @@
             },
             steps: 1,
         });
+    });
+    $("advise-btn").addEventListener("click", async () => {
+        if (!sessionId) return;
+        const res = await fetch(`/api/session/${encodeURIComponent(sessionId)}/recommendation?policy=adaptive`);
+        if (!res.ok) return;
+        const adv = await res.json();
+        const d = adv.decision || {};
+        if (d.canary_fraction !== undefined) {
+            const pct = Math.round(Number(d.canary_fraction) * 100);
+            $("ctrl-canary").value = pct;
+            $("val-canary").textContent = `${pct}%`;
+        }
+        if (d.shadow_fraction !== undefined) {
+            const spct = Math.round(Number(d.shadow_fraction) * 100);
+            $("ctrl-shadow").value = spct;
+            $("val-shadow").textContent = `${spct}%`;
+        }
+        if (d.safety_filter_level !== undefined) {
+            $("ctrl-filter").value = d.safety_filter_level;
+            $("val-filter").textContent = `L${d.safety_filter_level}`;
+        }
+        if (d.human_review_rate !== undefined) {
+            const rpct = Math.round(Number(d.human_review_rate) * 100);
+            $("ctrl-review").value = rpct;
+            $("val-review").textContent = `${rpct}%`;
+        }
+        const b = $("copilot-advice-banner");
+        b.classList.remove("hidden");
+        b.textContent = `[RISK ${Number(adv.risk_score || 0).toFixed(2)}] ${adv.rationale || ""}`;
     });
 
     document.querySelectorAll(".diff-btn").forEach((btn) => btn.addEventListener("click", () => resetSession(btn.dataset.diff)));
