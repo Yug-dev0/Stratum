@@ -5,6 +5,7 @@ from ai_governance_env.prompting import (
     build_governance_prompt, 
     extract_json_object, 
     parse_action_with_fallback,
+    parse_action_with_diagnostics,
     validate_action_against_observation
 )
 
@@ -111,6 +112,28 @@ def test_parse_action_with_fallback_wrong_bounds():
     # Semantic verification string should fail and fallback
     action = parse_action_with_fallback(invalid_json, obs)
     assert action.app_decisions["app_1"].canary_fraction == 1.0
+
+
+def test_build_prompt_few_shot_and_parse_diagnostics():
+    base_env = get_base_env()
+    obs = base_env.reset(seed=42)
+    prompt_plain = build_governance_prompt(obs, include_few_shot=False)
+    prompt_fs = build_governance_prompt(obs, include_few_shot=True)
+    assert "Policy heuristics reminder:" not in prompt_plain
+    assert "Policy heuristics reminder:" in prompt_fs
+
+    raw_fenced = """Here is my JSON:
+```json
+{"app_decisions": {"app_1": {"target_model": "model_a", "canary_fraction": 0.25, "shadow_fraction": 0.0, "safety_filter_level": 2, "human_review_rate": 0.1}}, "global_mode": null}
+```"""
+    act, mode, err = parse_action_with_diagnostics(raw_fenced, obs)
+    assert mode == "extracted"
+    assert err is None
+    assert act.app_decisions["app_1"].canary_fraction == 0.25
+
+    _, bad_mode, bad_err = parse_action_with_diagnostics("not json at all", obs)
+    assert bad_mode == "fallback"
+    assert bad_err is not None
 
 if __name__ == "__main__":
     test_serialize_observation_normal()
