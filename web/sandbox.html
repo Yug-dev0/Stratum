@@ -379,7 +379,10 @@
             <div class="mt-4 pt-4 border-t border-white/[0.06]">
                 <div class="flex flex-wrap justify-between items-center gap-2 mb-2.5">
                     <span class="text-[9px] font-mono-data text-primary uppercase tracking-[0.18em]">LIVE_HEAD_TO_HEAD // SAME_SEED_SIMULATION</span>
-                    <button id="compare-policies-btn" class="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-[10px] font-mono-data text-primary hover:bg-primary/20 transition-colors">Compare Policies (25 Steps)</button>
+                    <div class="flex items-center gap-1.5">
+                        <button id="compare-policies-btn" class="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-[10px] font-mono-data text-primary hover:bg-primary/20 transition-colors">Compare (25 Steps)</button>
+                        <button id="batch-compare-btn" class="px-2.5 py-1 rounded border border-secondary/40 bg-secondary/10 text-[10px] font-mono-data text-secondary hover:bg-secondary/20 transition-colors">3-Seed Avg</button>
+                    </div>
                 </div>
                 <div id="policy-compare-panel" class="hidden border border-white/[0.06] rounded bg-[#070708] p-2.5 font-mono-data text-[10px] overflow-x-auto"></div>
             </div>
@@ -1183,6 +1186,46 @@
                             <td class="py-1 px-2 text-right">${Number(c.avg_incident_rate).toFixed(4)}</td>
                             <td class="py-1 px-2 text-right">${Number(c.avg_csat).toFixed(3)}</td>
                             <td class="py-1 pl-2 text-right">${c.steps}${c.done ? " (done)" : ""}</td>
+                        </tr>
+                    `).join("")}
+                </tbody>
+            </table>`;
+    });
+    $("batch-compare-btn").addEventListener("click", async () => {
+        const panel = $("policy-compare-panel");
+        panel.classList.remove("hidden");
+        const baseSeed = Number($("seed-input").value || 42);
+        const seeds = [baseSeed, baseSeed + 1, baseSeed + 2];
+        panel.innerHTML = `<div class="text-custom-text-muted">Evaluating 5 policies across seeds [${seeds.join(", ")}] on ${currentDifficulty.toUpperCase()}...</div>`;
+        const res = await fetch("/api/session/batch_compare", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ difficulty: currentDifficulty, seeds, steps: 25 }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            panel.innerHTML = `<div class="text-error">Batch comparison failed: ${esc(data.detail || "error")}</div>`;
+            return;
+        }
+        panel.innerHTML = `
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="text-[#808490] border-b border-white/[0.06]">
+                        <th class="py-1 pr-2">POLICY (3-SEED)</th>
+                        <th class="py-1 px-2 text-right">MEAN</th>
+                        <th class="py-1 px-2 text-right">MIN</th>
+                        <th class="py-1 px-2 text-right">MAX</th>
+                        <th class="py-1 pl-2 text-right">AVG_INC</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${data.comparison.map((c, idx) => `
+                        <tr class="border-b border-white/[0.03] ${idx === 0 ? "text-secondary" : "text-on-surface"}">
+                            <td class="py-1 pr-2 uppercase">${esc(c.policy)}${idx === 0 ? " ★" : ""}</td>
+                            <td class="py-1 px-2 text-right">${c.mean_reward >= 0 ? "+" : ""}${Number(c.mean_reward).toFixed(2)}</td>
+                            <td class="py-1 px-2 text-right">${Number(c.min_reward).toFixed(2)}</td>
+                            <td class="py-1 px-2 text-right">${Number(c.max_reward).toFixed(2)}</td>
+                            <td class="py-1 pl-2 text-right">${Number(c.mean_incident_rate).toFixed(4)}</td>
                         </tr>
                     `).join("")}
                 </tbody>
