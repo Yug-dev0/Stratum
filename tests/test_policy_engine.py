@@ -1,7 +1,17 @@
 from ai_governance_env.validators import validate_schema, validate_semantics
 from ai_governance_env.schemas import GovernanceAction, AppDecision
 from ai_governance_env.env import GovernanceEnv
-from ai_governance_env.policy_engine import evaluate_policy, PolicySeverity, NoOpPolicy, ConservativePolicy, ReactiveHeuristicPolicy
+from ai_governance_env.policy_engine import (
+    evaluate_policy,
+    PolicySeverity,
+    NoOpPolicy,
+    ConservativePolicy,
+    ReactiveHeuristicPolicy,
+    BalancedPolicy,
+    AdaptivePolicy,
+    POLICY_REGISTRY,
+    make_policy,
+)
 
 def get_base_env():
     env = GovernanceEnv()
@@ -75,6 +85,28 @@ def test_baselines():
     action3 = reac.decide(obs)
     # Review rate shouldn't explode
     assert action3.app_decisions["app_1"].human_review_rate <= 1.0
+
+
+def test_balanced_adaptive_policies_and_registry():
+    import pytest
+    from ai_governance_env.enums import RegulatoryMode
+
+    assert set(POLICY_REGISTRY.keys()) == {"no_op", "conservative", "reactive", "balanced", "adaptive"}
+    assert isinstance(make_policy("Balanced"), BalancedPolicy)
+    assert isinstance(make_policy("ADAPTIVE"), AdaptivePolicy)
+    with pytest.raises(ValueError):
+        make_policy("nonexistent_policy")
+
+    env = get_base_env()
+    obs = env.reset(seed=42)
+    obs.apps[0].recent_safety.incident_rate = 0.12
+    obs.apps[0].policy_status.regulatory_mode = RegulatoryMode.UNDER_AUDIT
+    dec_adapt = AdaptivePolicy().decide(obs).app_decisions["app_1"]
+    assert dec_adapt.safety_filter_level == 3
+    assert dec_adapt.canary_fraction <= 0.2
+
+    dec_bal = BalancedPolicy().decide(obs).app_decisions["app_1"]
+    assert dec_bal.safety_filter_level == 3
 
 
 if __name__ == "__main__":
