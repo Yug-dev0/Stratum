@@ -128,3 +128,39 @@ def test_logs_compare_endpoint():
     bad = client.post("/api/logs/compare", json={"file_a": "missing_a.jsonl", "file_b": files[0]})
     assert bad.status_code == 404
 
+
+def test_session_recommendation_csv_export_delete_and_batch_compare():
+    reset_res = client.post("/api/session/reset", json={"difficulty": "easy", "seed": 42})
+    assert "X-Process-Time-Ms" in reset_res.headers
+    body = reset_res.json()
+    sid = body["session_id"]
+    assert "risk_score" in body["telemetry"]
+    assert "dominant_pillar" in body
+
+    client.post("/api/session/step", json={"session_id": sid, "policy": "adaptive", "steps": 3})
+
+    rec_res = client.get(f"/api/session/{sid}/recommendation?policy=adaptive")
+    assert rec_res.status_code == 200
+    rec = rec_res.json()
+    assert rec["advisor_policy"] == "adaptive"
+    assert 0.0 <= rec["risk_score"] <= 1.0
+    assert "safety_filter_level" in rec["decision"]
+
+    csv_res = client.get(f"/api/session/{sid}/export/csv")
+    assert csv_res.status_code == 200
+    assert "step,action,reward,total_reward" in csv_res.text
+    assert len(csv_res.text.strip().splitlines()) == 4  # header + 3 steps
+
+    batch_res = client.post(
+        "/api/session/batch_compare",
+        json={"difficulty": "easy", "seeds": [42, 43], "steps": 5, "policies": ["balanced", "adaptive"]},
+    )
+    assert batch_res.status_code == 200
+    cmp_rows = batch_res.json()["comparison"]
+    assert {r["policy"] for r in cmp_rows} == {"balanced", "adaptive"}
+
+    del_res = client.delete(f"/api/session/{sid}")
+    assert del_res.status_code == 200
+    assert del_res.json()["deleted"] is True
+    assert client.get(f"/api/session/{sid}").status_code == 404
+
