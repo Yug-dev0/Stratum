@@ -351,10 +351,12 @@
                     <select id="log-file-select-b" title="Second log for side-by-side comparison" class="bg-[#111214] border border-white/10 rounded px-2.5 py-1 text-[11px] font-mono-data text-on-surface focus:outline-none focus:border-primary"></select>
                     <button id="analyze-selected-btn" class="px-2.5 py-1 rounded border border-secondary/40 bg-secondary/10 text-[10px] font-mono-data text-secondary hover:bg-secondary/20">Analyze</button>
                     <button id="compare-logs-btn" class="px-2.5 py-1 rounded border border-primary/40 bg-primary/10 text-[10px] font-mono-data text-primary hover:bg-primary/20">Diff Logs</button>
+                    <button id="leaderboard-btn" class="px-2.5 py-1 rounded border border-[#C4FF44]/35 bg-[#C4FF44]/10 text-[10px] font-mono-data text-[#C4FF44] hover:bg-[#C4FF44]/20">Leaderboard</button>
                     <button id="refresh-logs-btn" class="px-2.5 py-1 rounded border border-white/10 text-[10px] font-mono-data text-custom-text-muted hover:text-white">Refresh</button>
                 </div>
             </div>
             <div id="log-compare-panel" class="hidden mb-3 border border-primary/25 rounded bg-[#070708] p-3 font-mono-data text-[10px]"></div>
+            <div id="logs-leaderboard-panel" class="hidden mb-3 border border-[#C4FF44]/25 rounded bg-[#070708] p-3 font-mono-data text-[10px] max-h-[190px] overflow-y-auto"></div>
             <div id="step-log-table" class="flex-1 border border-white/[0.05] rounded bg-[#070708] p-3 overflow-y-auto max-h-[260px] font-mono-data text-[11px] space-y-1.5">
                 <div class="text-custom-text-muted/60">Loading step logs...</div>
             </div>
@@ -1115,6 +1117,31 @@
     $("log-file-select").addEventListener("change", (e) => loadLogPreview(e.target.value));
     $("refresh-logs-btn").addEventListener("click", loadLogFiles);
     $("analyze-selected-btn").addEventListener("click", analyzeSelectedServerLog);
+    $("leaderboard-btn").addEventListener("click", async () => {
+        const panel = $("logs-leaderboard-panel");
+        if (!panel.classList.contains("hidden")) {
+            panel.classList.add("hidden");
+            return;
+        }
+        panel.classList.remove("hidden");
+        panel.innerHTML = `<div class="text-custom-text-muted">Ranking server JSONL logs...</div>`;
+        const res = await fetch("/api/logs/leaderboard");
+        if (!res.ok) {
+            panel.innerHTML = `<div class="text-error">Failed to load leaderboard.</div>`;
+            return;
+        }
+        const data = await res.json();
+        panel.innerHTML = (data.leaderboard || []).map((r, i) => `
+            <div class="flex justify-between items-center py-1 border-b border-white/[0.04]">
+                <span class="truncate pr-2 text-on-surface/90">#${i + 1} ${esc(r.filename)}</span>
+                <span class="shrink-0">
+                    <span class="px-1.5 py-0.5 rounded bg-white/[0.06] text-primary mr-1.5">${esc(r.health_grade)}</span>
+                    <span class="${r.mean_episode_reward >= 0 ? "text-secondary" : "text-error"}">${r.mean_episode_reward >= 0 ? "+" : ""}${Number(r.mean_episode_reward).toFixed(2)}</span>
+                    <span class="text-[#808490] ml-1.5">${r.compliance_rate_pct}%</span>
+                </span>
+            </div>
+        `).join("") || `<div class="text-custom-text-muted">No .jsonl logs found.</div>`;
+    });
     $("compare-logs-btn").addEventListener("click", async () => {
         const fileA = $("log-file-select").value;
         const fileB = $("log-file-select-b").value;
