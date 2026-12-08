@@ -202,3 +202,29 @@ class GovernanceObservation(Observation):
             "canary_fraction": round(float(app.current_deployment.live_model_traffic), 4) if app else 0.0,
             "regulatory_mode": reg,
         }
+
+    def risk_score(self) -> float:
+        """Compute bounded composite risk score in [0.0, 1.0] from safety, drift, and audit posture."""
+        inc = min(1.0, float(self.global_incident_summary.incident_rate) * 6.0)
+        crit = min(1.0, float(self.global_incident_summary.critical_incidents) * 0.25)
+        drift = min(1.0, float(self.global_fairness_summary.drift_score_avg) * 0.8)
+        app = self.apps[0] if self.apps else None
+        reg_bonus = 0.0
+        if app and app.policy_status:
+            reg_val = (
+                app.policy_status.regulatory_mode.value
+                if hasattr(app.policy_status.regulatory_mode, "value")
+                else str(app.policy_status.regulatory_mode)
+            )
+            if reg_val == "under_audit":
+                reg_bonus = 0.25
+            elif reg_val == "strict":
+                reg_bonus = 0.12
+        score = 0.45 * inc + 0.20 * crit + 0.20 * drift + reg_bonus
+        return round(max(0.0, min(1.0, score)), 4)
+
+    def to_compact_dict(self) -> Dict[str, object]:
+        """Return compact dictionary pairing summary telemetry with composite risk_score."""
+        out = self.summary()
+        out["risk_score"] = self.risk_score()
+        return out
