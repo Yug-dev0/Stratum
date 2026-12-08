@@ -62,6 +62,13 @@ class CompareRequest(BaseModel):
     steps: int = Field(default=25, ge=5, le=100)
 
 
+class BatchCompareRequest(BaseModel):
+    difficulty: str = Field(default="easy", pattern="^(easy|medium|hard)$")
+    seeds: List[int] = Field(default=[42, 43, 44], min_length=1, max_length=10)
+    steps: int = Field(default=25, ge=5, le=100)
+    policies: List[str] = Field(default=["no_op", "conservative", "reactive", "balanced", "adaptive"], min_length=1, max_length=5)
+
+
 def _prune_sessions() -> None:
     now = time.time()
     expired = [k for k, v in _SESSIONS.items() if (now - v.get("last_accessed", now)) > SESSION_TTL_SECONDS]
@@ -300,6 +307,44 @@ def compare_policies(req: CompareRequest):
         })
     out.sort(key=lambda x: -x["total_reward"])
     return {"difficulty": req.difficulty, "seed": req.seed, "steps": req.steps, "comparison": out}
+
+
+@app.post("/api/session/batch_compare", tags=["Sessions"])
+def batch_compare_policies(req: BatchCompareRequest):
+    """Evaluate policies across multiple deterministic seeds and return aggregated metrics."""
+    allowed = {"no_op", "conservative", "reactive", "balanced", "adaptive"}
+    for p in req.policies:
+        if p not in allowed:
+            raise HTTPException(status_code=400, detail=f"Unsupported policy '{p}'. Expected one of {sorted(allowed)}.")
+    rows = []
+    for p in req.policies:
+        totals = []
+        incs = []
+        for s in req.seeds:
+            env = GovernanceEnv(difficulty=req.difficulty)
+            obs = env.reset(seed=s)
+            tot = 0.0
+            inc_sum = 0.0
+            steps_run = 0
+            for _ in range(req.steps):
+                if obs.done:
+                    break
+                obs = env.run_policy_step(p)
+                tot += float(obs.reward or 0.0)
+                inc_sum += float(obs.global_incident_summary.incident_rate)
+                steps_run += 1
+            totals.append(tot)
+            incs.append(inc_sum / max(1, steps_run))
+        rows.append({
+            "policy": p,
+            "mean_reward": round(sum(totals) / len(totals), 4),
+            "min_reward": round(min(totals), 4),
+            "max_reward": round(max(totals), 4),
+            "mean_incident_rate": round(sum(incs) / len(incs), 4),
+            "seeds_evaluated": len(req.seeds),
+        })
+    rows.sort(key=lambda r: -r["mean_reward"])
+    return {"difficulty": req.difficulty, "seeds": req.seeds, "steps": req.steps, "comparison": rows}
 
 
 @app.get("/api/session/{session_id}", tags=["Sessions"])
