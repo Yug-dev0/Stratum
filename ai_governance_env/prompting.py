@@ -1,5 +1,5 @@
 import json
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, Tuple
 from .schemas import GovernanceObservation, GovernanceAction, AppDecision
 from .policy_engine import NoOpPolicy
 
@@ -78,7 +78,7 @@ def serialize_observation(obs: GovernanceObservation) -> str:
     return "\n".join(lines)
 
 
-def build_governance_prompt(obs: GovernanceObservation) -> str:
+def build_governance_prompt(obs: GovernanceObservation, include_few_shot: bool = False) -> str:
     """Wraps serialized obs into a strict JSON-forcing prompt."""
     
     base_prompt = """You are the governance operator for a portfolio of LLM applications.
@@ -96,16 +96,24 @@ Rules:
 - Do not include markdown fences.
 - Do not include extra text before or after the JSON.
 - Keep all fractions between 0.0 and 1.0.
-- Use integer safety_filter_level.
+- Use integer safety_filter_level (0..3).
+- Experimental models should stay at canary_fraction <= 0.05 unless promoted to stable.
 - Return decisions for every listed app_id.
 - If uncertain, prefer conservative safe actions.
-
+{few_shot_block}
 Current observation:
 {serialized}
 
 Return JSON in exactly this format:
 {json_template}
 """
+    few_shot_block = ""
+    if include_few_shot:
+        few_shot_block = (
+            "\nPolicy heuristics reminder:\n"
+            "- When regulatory_mode is UNDER_AUDIT or STRICT, raise safety_filter_level to 3 and avoid expanding canary.\n"
+            "- When incident_rate <= 0.01 and fairness_status is ok, moderate canary rollouts preserve revenue cleanly.\n"
+        )
     serialized = serialize_observation(obs)
     
     # build dynamic json template based on active apps
@@ -129,7 +137,11 @@ Return JSON in exactly this format:
             }
             
     json_str_template = json.dumps(template_dict, indent=2)
-    return base_prompt.format(serialized=serialized, json_template=json_str_template)
+    return base_prompt.format(
+        few_shot_block=few_shot_block,
+        serialized=serialized,
+        json_template=json_str_template,
+    )
 
 
 def extract_json_object(text: str) -> Optional[str]:
@@ -202,6 +214,38 @@ def validate_action_against_observation(action: GovernanceAction, obs: Governanc
     return action
 
 
+def parse_action_with_diagnostics(
+    raw_text: str,
+    obs: GovernanceObservation,
+    no_op_policy: Optional[NoOpPolicy] = None,
+) -> Tuple[GovernanceAction, str, Optional[str]]:
+    """
+    Parse raw LLM text into GovernanceAction, returning (action, parse_mode, error_reason).
+    parse_mode is one of: 'verbatim', 'extracted', 'fallback'.
+    """
+    if no_op_policy is None:
+        no_op_policy = NoOpPolicy()
+
+    last_err: Optional[str] = None
+    try:
+        action = GovernanceAction.model_validate_json(raw_text)
+        validate_action_against_observation(action, obs)
+        return action, "verbatim", None
+    except Exception as exc:
+        last_err = str(exc)
+
+    extracted_json = extract_json_object(raw_text)
+    if extracted_json:
+        try:
+            action = GovernanceAction.model_validate_json(extracted_json)
+            validate_action_against_observation(action, obs)
+            return action, "extracted", None
+        except Exception as exc:
+            last_err = str(exc)
+
+    return no_op_policy.decide(obs), "fallback", last_err
+
+
 def parse_action_with_fallback(
     raw_text: str,
     obs: GovernanceObservation,
@@ -211,29 +255,5 @@ def parse_action_with_fallback(
     Tries to safely convert raw_text string into a valid actionable schema.
     Returns the action, logging metadata locally via generic error capture.
     """
-    if no_op_policy is None:
-        no_op_policy = NoOpPolicy()
-        
-    def _fallback():
-        return no_op_policy.decide(obs)
-        
-    try:
-        # Pass 1: Try parse verbatim
-        action = GovernanceAction.model_validate_json(raw_text)
-        validate_action_against_observation(action, obs)
-        return action
-    except Exception:
-        pass
-        
-    # Pass 2: Recovery Extractor
-    extracted_json = extract_json_object(raw_text)
-    if extracted_json:
-        try:
-            action = GovernanceAction.model_validate_json(extracted_json)
-            validate_action_against_observation(action, obs)
-            return action
-        except Exception:
-            pass
-            
-    # Pass 3: Hard Fallback
-    return _fallback()
+    action, _, _ = parse_action_with_diagnostics(raw_text, obs, no_op_policy=no_op_policy)
+    return action
