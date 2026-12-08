@@ -195,6 +195,8 @@ class GovernanceGymEnv(gym.Env):
         self._env = GovernanceEnv(difficulty=difficulty)
         self._current_obs = None
         self._ep_count = 0
+        self._episode_reward = 0.0
+        self._step_elapsed = 0
 
         self.observation_space = spaces.Box(
             low=-np.inf, high=np.inf, shape=(OBS_DIM,), dtype=np.float32
@@ -206,6 +208,8 @@ class GovernanceGymEnv(gym.Env):
         ep_seed = seed if seed is not None else (self._seed or 42) + self._ep_count
         self._current_obs = self._env.reset(seed=ep_seed)
         self._ep_count += 1
+        self._episode_reward = 0.0
+        self._step_elapsed = 0
         vec = obs_to_vector(self._current_obs, self.difficulty)
         return vec, {}
 
@@ -214,6 +218,8 @@ class GovernanceGymEnv(gym.Env):
         self._current_obs = self._env.step(gov_action)
 
         reward = float(self._current_obs.reward or 0.0)
+        self._episode_reward += reward
+        self._step_elapsed += 1
         terminated = bool(self._current_obs.done)
         lifecycle_err = self._current_obs.metadata.get("lifecycle_error", False)
         truncated = bool(lifecycle_err)
@@ -298,6 +304,13 @@ class GovernanceGymEnv(gym.Env):
                 "human_review_rate": app_decision.human_review_rate if app_decision else None,
             },
         }
+        if terminated or truncated:
+            info["episode_summary"] = {
+                "total_reward": round(self._episode_reward, 4),
+                "steps": self._step_elapsed,
+                "difficulty": self.difficulty,
+                "termination_reason": info["termination_reason"],
+            }
         return vec, reward, terminated, truncated, info
 
     def render(self):
