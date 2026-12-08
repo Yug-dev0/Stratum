@@ -120,6 +120,10 @@
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #070708; }
         ::-webkit-scrollbar-thumb { background: #232426; border-radius: 3px; }
+        a:focus-visible, button:focus-visible, .tier-card:focus-visible {
+            outline: 2px solid #50d8e9;
+            outline-offset: 2px;
+        }
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto; }
             *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
@@ -1525,14 +1529,33 @@
     });
 
     document.querySelectorAll("[data-tier-card]").forEach((card) => {
+        card.setAttribute("tabindex", "0");
+        card.setAttribute("role", "button");
         card.addEventListener("click", () => {
             window.location.href = `/sandbox?difficulty=${encodeURIComponent(card.dataset.tierCard)}`;
         });
+        card.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                card.click();
+            }
+        });
     });
 
-    $("tier-live-loop-card")?.addEventListener("click", () => {
-        window.location.href = "/sandbox";
-    });
+    const liveLoopCard = $("tier-live-loop-card");
+    if (liveLoopCard) {
+        liveLoopCard.setAttribute("tabindex", "0");
+        liveLoopCard.setAttribute("role", "button");
+        liveLoopCard.addEventListener("click", () => {
+            window.location.href = "/sandbox";
+        });
+        liveLoopCard.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                liveLoopCard.click();
+            }
+        });
+    }
 
     (async () => {
         await resetSession("easy");
