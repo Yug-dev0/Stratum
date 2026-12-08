@@ -313,15 +313,17 @@ class GovernanceGymEnv(gym.Env):
             }
         return vec, reward, terminated, truncated, info
 
-    def render(self):
+    def render(self, mode: str = "ansi"):
         if self._current_obs is None:
             return "Not started."
         obs = self._current_obs
         gi = obs.global_incident_summary
+        gf = obs.global_fairness_summary
         ru = obs.governance_resource_usage
         return (
-            f"Step {obs.step_index} | incidents={gi.incident_rate:.3f} "
-            f"| review_cap={ru.review_capacity_remaining} "
+            f"Stratum[{self.difficulty}] Step {obs.step_index} | ep_reward={self._episode_reward:+.2f} "
+            f"| risk={obs.risk_score():.3f} | incidents={gi.incident_rate:.3f} "
+            f"| drift={gf.drift_score_avg:.3f} | review_cap={ru.review_capacity_remaining} "
             f"| time_left={obs.episode_time_remaining}"
         )
 
