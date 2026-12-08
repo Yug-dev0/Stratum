@@ -258,6 +258,7 @@
                         <button data-policy="conservative" data-steps="10" class="policy-btn px-2.5 py-1 rounded border border-white/10 text-[10px] font-mono-data text-[#A6AAB5] hover:text-white hover:border-white/30">Conservative ×10</button>
                         <button data-policy="reactive" data-steps="10" class="policy-btn px-2.5 py-1 rounded border border-white/10 text-[10px] font-mono-data text-[#A6AAB5] hover:text-white hover:border-white/30">Reactive ×10</button>
                         <button data-policy="balanced" data-steps="10" class="policy-btn px-2.5 py-1 rounded border border-primary/35 bg-primary/10 text-[10px] font-mono-data text-primary hover:bg-primary/20">Balanced ×10</button>
+                        <button data-policy="adaptive" data-steps="10" class="policy-btn px-2.5 py-1 rounded border border-[#C4FF44]/35 bg-[#C4FF44]/10 text-[10px] font-mono-data text-[#C4FF44] hover:bg-[#C4FF44]/20">Adaptive ×10</button>
                         <button id="autoplay-btn" class="px-2.5 py-1 rounded border border-secondary/35 bg-secondary/10 text-[10px] font-mono-data text-secondary hover:bg-secondary/20">▶ Play Episode</button>
                         <button data-policy="reactive" data-steps="100" class="policy-btn ml-auto px-3 py-1 rounded border border-secondary/35 bg-secondary/10 text-[10px] font-mono-data text-secondary hover:bg-secondary/20">Finish Episode (Reactive)</button>
                     </div>
@@ -1104,7 +1105,7 @@
     $("compare-policies-btn").addEventListener("click", async () => {
         const panel = $("policy-compare-panel");
         panel.classList.remove("hidden");
-        panel.innerHTML = `<div class="text-custom-text-muted">Running 4 policies head-to-head on ${currentDifficulty.toUpperCase()} seed ${$("seed-input").value || 42}...</div>`;
+        panel.innerHTML = `<div class="text-custom-text-muted">Running 5 policies head-to-head on ${currentDifficulty.toUpperCase()} seed ${$("seed-input").value || 42}...</div>`;
         const res = await fetch("/api/session/compare", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
