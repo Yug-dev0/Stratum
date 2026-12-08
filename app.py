@@ -3,6 +3,8 @@ import json
 
 import gradio as gr
 
+from ai_governance_env.analyzer import analyze_jsonl_lines
+
 
 ROOT = Path(__file__).resolve().parent
 RESULTS_DIR = ROOT / "results"
@@ -67,6 +69,24 @@ def preview_step_log(filename: str, max_lines: int):
     return "\n".join(rows)
 
 
+def analyze_step_log_summary(filename: str):
+    if not filename:
+        return {}
+    path = STEP_LOGS_DIR / filename
+    if not path.exists():
+        return {"error": f"File not found: {path}"}
+    try:
+        with path.open("r", encoding="utf-8") as f:
+            report = analyze_jsonl_lines(f.read().splitlines(), filename=filename)
+        return {
+            "summary": report["summary"],
+            "safety_flags": report["safety_flags"],
+            "reward_pillars": report["reward_pillars"],
+        }
+    except Exception as exc:
+        return {"error": str(exc)}
+
+
 def refresh_logs():
     logs = _list_step_logs()
     return gr.update(choices=logs, value=(logs[0] if logs else None))
@@ -113,8 +133,10 @@ with gr.Blocks(title="Stratum - AI Governance & Rollout Orchestrator") as demo:
                 max_lines = gr.Slider(minimum=5, maximum=200, value=30, step=5, label="Preview Lines")
                 refresh_btn = gr.Button("Refresh Log List")
             log_preview = gr.Code(label="Log Preview", language="json")
+            log_audit = gr.JSON(label="Stratum Trajectory Audit Summary")
 
             log_dropdown.change(preview_step_log, inputs=[log_dropdown, max_lines], outputs=log_preview)
+            log_dropdown.change(analyze_step_log_summary, inputs=[log_dropdown], outputs=log_audit)
             max_lines.change(preview_step_log, inputs=[log_dropdown, max_lines], outputs=log_preview)
             refresh_btn.click(refresh_logs, outputs=log_dropdown)
 
