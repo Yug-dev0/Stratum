@@ -33,7 +33,7 @@ _SESSIONS: Dict[str, Dict[str, Any]] = {}
 app = FastAPI(
     title="Stratum Command Platform",
     description="Deterministic AI Governance simulation environment, baseline comparison engine, and JSONL trajectory auditing API.",
-    version="1.0.0",
+    version="1.1.0",
     openapi_tags=[
         {"name": "UI", "description": "Landing page and Operator Sandbox HTML views."},
         {"name": "Platform", "description": "Health, version metadata, and difficulty scenario parameters."},
