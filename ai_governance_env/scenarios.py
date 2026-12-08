@@ -85,5 +85,5 @@ def get_scenario(difficulty: str) -> ScenarioConfig:
     """Look up a scenario configuration by difficulty name, raising ValueError if unknown."""
     key = str(difficulty).strip().lower()
     if key not in SCENARIOS:
-        raise ValueError(f"Unsupported difficulty '{difficulty}'. Expected one of {sorted(SCENARIOS)}.")
+        raise ValueError(f"Unknown difficulty '{difficulty}'. Expected one of {sorted(SCENARIOS)}.")
     return SCENARIOS[key]

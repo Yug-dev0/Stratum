@@ -1,11 +1,11 @@
-from typing import Optional, Tuple, Dict, Any, Union
+from typing import Optional, Tuple, Dict, Any, Union, Iterable, List
 from copy import deepcopy
 from collections import deque
 from openenv.core import Environment
 from .schemas import GovernanceAction, GovernanceObservation, IncidentSummary, FairnessSummary, ResourceUsage, AppObservation, DeploymentView, ShadowModelSlot, SafetyTimeseriesSummary, KpiTimeseriesSummary, PolicyStatusView, ExperimentView, ReviewView
 from .state import EnvironmentState, EpisodeMeta, PortfolioState, ResourceState, LatentWorldState, RewardTrackingState, RegulatoryProfile, GovernanceState, ApplicationState, DemandState, UserMixState, ModelVariantState, DeploymentState, TelemetryBuffer, LatentRiskState, ExperimentState
 from .enums import RegulatoryMode
-from .scenarios import ScenarioConfig, SCENARIOS
+from .scenarios import ScenarioConfig, SCENARIOS, get_scenario
 from .validators import validate_schema, validate_semantics, ValidationResult, ValidationStage
 from .policy_engine import evaluate_policy, PolicySeverity, NoOpPolicy, ConservativePolicy, ReactiveHeuristicPolicy, BalancedPolicy
 from .transition_engine import apply_action_and_step, assert_invariants
@@ -19,17 +19,11 @@ class GovernanceEnv(Environment[GovernanceAction, GovernanceObservation, Governa
         super().__init__()
         self._state: Optional[EnvironmentState] = None
         self._done = False
-        self.last_reward_breakdown = None
         self.last_reward_breakdown: Optional[RewardBreakdown] = None
         self._last_obs: Optional[GovernanceObservation] = None
-        
+
         self.difficulty = difficulty
-        if scenario_config:
-            self._scenario_config = scenario_config
-        else:
-            if difficulty not in SCENARIOS:
-                raise ValueError(f"Unknown difficulty {difficulty}")
-            self._scenario_config = SCENARIOS[difficulty]
+        self._scenario_config = scenario_config if scenario_config else get_scenario(difficulty)
             
         self.no_op_policy = NoOpPolicy()
         self.conservative_policy = ConservativePolicy()
@@ -359,6 +353,31 @@ class GovernanceEnv(Environment[GovernanceAction, GovernanceObservation, Governa
             raise ValueError(f"Unknown policy {policy_name}")
 
         return self.step(action)
+
+    def replay_actions(
+        self,
+        actions: Iterable[Union[GovernanceAction, Dict[str, Any]]],
+        seed: Optional[int] = 42,
+    ) -> List[GovernanceObservation]:
+        """Reset with seed and replay a sequence of actions until exhaustion or episode completion."""
+        self.reset(seed=seed)
+        trajectory: List[GovernanceObservation] = []
+        for action in actions:
+            obs = self.step(action)
+            trajectory.append(obs)
+            if obs.done:
+                break
+        return trajectory
+
+    def close(self) -> None:
+        self._state = None
+        self._last_obs = None
+
+    def __enter__(self) -> "GovernanceEnv":
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+        self.close()
 
     def state(self) -> GovernanceState:
         return GovernanceState(
