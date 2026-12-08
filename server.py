@@ -27,6 +27,7 @@ STEP_LOGS_DIR = RESULTS_DIR / "step_logs"
 
 MAX_SESSIONS = 128
 SESSION_TTL_SECONDS = 3600
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 _SESSIONS: Dict[str, Dict[str, Any]] = {}
 
 app = FastAPI(
@@ -523,28 +524,26 @@ def _analyze_jsonl_lines(lines: List[str], filename: str) -> Dict[str, Any]:
         raise HTTPException(status_code=400, detail=str(exc))
 
 
-@app.post("/api/logs/analyze", tags=["Logs & Benchmarks"])
-async def analyze_uploaded_log(file: UploadFile = File(...)):
-    raw_bytes = await file.read(12 * 1024 * 1024)
-    if len(raw_bytes) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="File too large (max 10 MB).")
+async def _read_utf8_upload(file: UploadFile) -> str:
+    raw_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(raw_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail=f"File too large (max {MAX_UPLOAD_BYTES // (1024 * 1024)} MB).")
     try:
-        text = raw_bytes.decode("utf-8")
+        return raw_bytes.decode("utf-8")
     except UnicodeDecodeError:
         raise HTTPException(status_code=400, detail="File must be UTF-8 encoded JSONL.")
+
+
+@app.post("/api/logs/analyze", tags=["Logs & Benchmarks"])
+async def analyze_uploaded_log(file: UploadFile = File(...)):
+    text = await _read_utf8_upload(file)
     return _analyze_jsonl_lines(text.splitlines(), file.filename or "uploaded.jsonl")
 
 
 @app.post("/api/logs/analyze/csv", tags=["Logs & Benchmarks"])
 async def analyze_uploaded_log_csv(file: UploadFile = File(...)):
     """Analyze an uploaded .jsonl log file and export flagged/sample steps as CSV."""
-    raw_bytes = await file.read(12 * 1024 * 1024)
-    if len(raw_bytes) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="File too large (max 10 MB).")
-    try:
-        text = raw_bytes.decode("utf-8")
-    except UnicodeDecodeError:
-        raise HTTPException(status_code=400, detail="File must be UTF-8 encoded JSONL.")
+    text = await _read_utf8_upload(file)
     report = _analyze_jsonl_lines(text.splitlines(), file.filename or "uploaded.jsonl")
     csv_text = export_report_csv(report)
     stem = Path(file.filename or "uploaded").stem
