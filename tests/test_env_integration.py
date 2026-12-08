@@ -82,6 +82,27 @@ def test_balanced_policy_completes_full_easy_episode():
     assert steps == 100
     assert env._state.episode_meta.termination_reason == "max_steps_reached"
 
+
+def test_context_manager_replay_actions_and_shadow_capacity_deduction():
+    act = {
+        "app_decisions": {
+            "app_1": {
+                "target_model": "model_a",
+                "canary_fraction": 0.4,
+                "shadow_fraction": 0.2,
+                "safety_filter_level": 2,
+                "human_review_rate": 0.5,
+            }
+        }
+    }
+    with GovernanceEnv(difficulty="easy") as env:
+        traj = env.replay_actions([act, act, act], seed=42)
+        assert len(traj) == 3
+        assert traj[-1].step_index == 3
+        assert traj[-1].governance_resource_usage.shadow_capacity_remaining < 50
+        assert traj[-1].governance_resource_usage.review_capacity_remaining < 150
+    assert env._state is None
+
 if __name__ == "__main__":
     test_catastrophic_termination_and_post_step()
     print("test_env_integration passed.")
